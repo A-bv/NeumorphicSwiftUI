@@ -53,6 +53,7 @@ struct NeumorphicBackgroundView<S: Shape>: View {
 /// toggle styles both build on this so they stay consistent and pick up custom metrics.
 struct NeumorphicSurface<Label: View>: View {
     @Environment(\.neumorphicMetrics) private var metrics
+    @Environment(\.isEnabled) private var isEnabled
     private let isHighlighted: Bool
     private let label: Label
 
@@ -67,5 +68,7 @@ struct NeumorphicSurface<Label: View>: View {
             .padding(10)
             .contentShape(shape)
             .background(NeumorphicBackgroundView(isHighlighted: isHighlighted, shape: shape))
+            // A disabled button or toggle would otherwise look identical to an active one.
+            .opacity(isEnabled ? 1 : 0.5)
     }
 }

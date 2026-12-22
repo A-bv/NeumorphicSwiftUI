@@ -3,7 +3,7 @@ import SwiftUI
 /// Tunes the shape and depth of the neumorphic look. Inject it alongside the palette, or
 /// on its own, to make the controls rounder, softer, or more raised. Every value has a
 /// default matching the built-in look, so you set only what you want to change.
-public struct NeumorphicMetrics {
+public struct NeumorphicMetrics: Sendable {
     /// The corner roundness of the button and toggle. Larger is rounder.
     public var cornerRadius: CGFloat
     /// The blur of every soft shadow. Larger is softer.
@@ -13,6 +13,8 @@ public struct NeumorphicMetrics {
     /// How far the shadows are cast, which reads as how raised the control looks.
     public var depth: CGFloat
 
+    /// Builds metrics, each parameter defaulting to the built-in look so you set only what you
+    /// want to change. A larger `depth` reads as more raised, a larger `shadowRadius` as softer.
     public init(
         cornerRadius: CGFloat = 10,
         shadowRadius: CGFloat = 10,
@@ -30,6 +32,14 @@ public struct NeumorphicMetrics {
     /// the pressed state pulls them halfway back and flips them.
     func shadowOffsets(isHighlighted: Bool) -> (near: CGFloat, far: CGFloat) {
         isHighlighted ? (near: depth / 2, far: -depth / 2) : (near: -depth, far: depth)
+    }
+
+    /// The offset pair for the raised and recessed shadow modifiers, defined once from a
+    /// depth so ``SwiftUICore/View/neumorphicShadow()`` and
+    /// ``SwiftUICore/View/neumorphicInnerShadow(in:depth:radius:)`` stay in step: the dark
+    /// shadow is cast `depth` out, the light one half that back.
+    static func raisedShadowOffsets(depth: CGFloat) -> (dark: CGFloat, light: CGFloat) {
+        (dark: depth, light: -depth / 2)
     }
 }
 

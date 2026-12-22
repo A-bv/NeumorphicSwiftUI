@@ -8,24 +8,29 @@ import AppKit
 /// The colors the SwiftUI neumorphic styles need. Every value has a sensible default,
 /// so a host app overrides only the values it cares about, then injects the palette
 /// with ``SwiftUICore/View/neumorphicTheme(_:)``.
-public struct NeumorphicPalette {
+public struct NeumorphicPalette: Sendable {
     /// The lighter surface shade. Fills the top-left of the button and toggle gradient.
     public let gradientStart: Color
     /// The darker surface shade. Fills the bottom-right of that gradient.
     public let gradientEnd: Color
-    /// The dark shadow cast to the bottom-right by the button, the toggle, and
-    /// ``SwiftUICore/View/neumorphicShadow()``.
+    /// The dark shadow of the raised look (button, toggle, and
+    /// ``SwiftUICore/View/neumorphicShadow()``), and the dark inner shadow of a
+    /// ``SwiftUICore/View/neumorphicInnerShadow(in:depth:radius:)`` well.
     public let lowerShadow: Color
-    /// The light shadow cast to the top-left by the same three.
+    /// The light shadow that pairs with ``lowerShadow`` in the same four places.
     public let upperShadow: Color
     /// One end of the stroke drawn around a pressed button or toggle.
     public let highlightStroke: Color
     /// The other end of that pressed stroke.
     public let baseStroke: Color
-    /// The stroke drawn around a button or toggle at rest, usually your surface
-    /// color, so the edge blends in.
+    /// Your surface color: the stroke drawn around a button or toggle at rest so the edge
+    /// blends in, and the fill of a ``SwiftUICore/View/neumorphicInnerShadow(in:depth:radius:)``
+    /// well. Defaults to `.clear`; ``init(surface:accent:)`` sets it to the surface.
     public let background: Color
 
+    /// Builds a palette by setting each color yourself. Every parameter has a default suiting
+    /// a light surface, so you can pass only the ones you want to change. Reach for
+    /// ``init(surface:accent:)`` instead to derive the whole palette from one color.
     public init(
         gradientStart: Color = Color(white: 0.97),
         gradientEnd: Color = Color(white: 0.86),

@@ -140,6 +140,24 @@ struct NeumorphicSwiftUITests {
         // Recessed: the relief flips, dark upper-left and light lower-right.
         #expect(averageLuminance(of: recessed, x: 66, y: 66) < averageLuminance(of: recessed, x: 134, y: 134) - 8)
     }
+
+    @available(macOS 13.0, iOS 16.0, *)
+    @Test func aDisabledControlRendersDimmerThanAnEnabledOne() {
+        let surface = Color(white: 0.85)
+        func control(disabled: Bool) -> some View {
+            ZStack {
+                surface
+                Button("Go") {}.buttonStyle(NeumorphicButtonStyle()).disabled(disabled)
+            }
+            .frame(width: 200, height: 200)
+            .neumorphicTheme(NeumorphicPalette(surface: surface))
+        }
+        let enabled = totalContrastFromBackground(of: control(disabled: false))
+        let disabled = totalContrastFromBackground(of: control(disabled: true))
+        #expect(enabled > 0)
+        // The disabled surface renders at half opacity, so it blends toward the background.
+        #expect(disabled < enabled * 0.8)
+    }
 }
 
 /// Renders a view to a bitmap and counts the pixels that differ from the top-left corner,
@@ -204,4 +222,35 @@ private func averageLuminance(of view: some View, x: Int, y: Int, box: Int = 10)
         }
     }
     return count == 0 ? -1 : sum / Double(count)
+}
+
+/// Sum of each pixel's luminance distance from the top-left corner (the background), over a
+/// 180x180 render. Higher means more of the view stands out from its background.
+@available(macOS 13.0, iOS 16.0, *)
+@MainActor
+private func totalContrastFromBackground(of view: some View, side: CGFloat = 180) -> Double {
+    let renderer = ImageRenderer(content: view.frame(width: side, height: side))
+    renderer.scale = 1
+    guard let cgImage = renderer.cgImage else { return -1 }
+    let width = cgImage.width, height = cgImage.height
+    let bytesPerRow = width * 4
+    var pixels = [UInt8](repeating: 0, count: bytesPerRow * height)
+    guard let context = CGContext(
+        data: &pixels, width: width, height: height, bitsPerComponent: 8,
+        bytesPerRow: bytesPerRow, space: CGColorSpaceCreateDeviceRGB(),
+        bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+    ) else { return -1 }
+    context.draw(cgImage, in: CGRect(x: 0, y: 0, width: width, height: height))
+
+    func luminance(_ i: Int) -> Double {
+        0.299 * Double(pixels[i]) + 0.587 * Double(pixels[i + 1]) + 0.114 * Double(pixels[i + 2])
+    }
+    let background = luminance(2 * bytesPerRow + 2 * 4)
+    var total = 0.0
+    for y in 0..<height {
+        for x in 0..<width {
+            total += abs(luminance(y * bytesPerRow + x * 4) - background)
+        }
+    }
+    return total
 }

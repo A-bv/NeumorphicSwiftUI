@@ -4,13 +4,15 @@ import SwiftUI
 public extension View {
     /// Carves the view into a soft neumorphic well of the given shape, the inset mirror of
     /// ``SwiftUICore/View/neumorphicShadow()``. The shape is filled with the palette's
-    /// `background` and given two inner shadows read from the palette and metrics in the
-    /// environment: a dark one from the lower-right and a light one from the upper-left,
-    /// the same directions as the raised shadow so a recess sits naturally beside it.
+    /// `background`, or its opaque `gradientEnd` when `background` is `.clear` (its memberwise
+    /// default), so the well still shows under the default palette. It then gets two inner
+    /// shadows from the palette and metrics, using the same offsets as the raised shadow; as
+    /// inner shadows they read inverted, the dark edge at the upper-left and the light edge at
+    /// the lower-right, so the shape looks pressed in rather than raised.
     ///
-    /// Apply it to size the well, then place content inside to sit it in the recess:
+    /// Size the well with it, then place content inside to sit it in the recess:
     /// ```swift
-    /// GaugeArc().neumorphicInnerShadow(in: Circle())
+    /// Color.clear.frame(width: 120, height: 120).neumorphicInnerShadow(in: Circle())
     /// ```
     /// Inset that content from the well's edge, for example with `.padding`, so the
     /// recessed lip stays visible; a shape drawn to the edge can cover it.
@@ -36,11 +38,16 @@ private struct NeumorphicInnerShadow<S: Shape>: ViewModifier {
     func body(content: Content) -> some View {
         let depth = depth ?? metrics.depth
         let radius = radius ?? metrics.shadowRadius
+        // The well needs an opaque fill for its inner shadows to show. `background` is that
+        // surface when the palette is built from one, but its memberwise default is `.clear`,
+        // which would draw nothing; fall back to the opaque `gradientEnd` in that case.
+        let fill = palette.background == .clear ? palette.gradientEnd : palette.background
+        let offsets = NeumorphicMetrics.raisedShadowOffsets(depth: depth)
         return content.background(
             shape.fill(
-                palette.background
-                    .shadow(.inner(color: palette.lowerShadow, radius: radius, x: depth, y: depth))
-                    .shadow(.inner(color: palette.upperShadow, radius: radius, x: -depth / 2, y: -depth / 2))
+                fill
+                    .shadow(.inner(color: palette.lowerShadow, radius: radius, x: offsets.dark, y: offsets.dark))
+                    .shadow(.inner(color: palette.upperShadow, radius: radius, x: offsets.light, y: offsets.light))
             )
         )
     }

@@ -91,22 +91,24 @@ See the button, toggle, and raised shadow in code: [`Examples/DemoApp`](Examples
 
 ## How it works
 This is a view-layer styling package: no app, no screens, no storage, no networking. It has
-four public parts, and everything is driven from the SwiftUI environment.
+three public parts, and everything is driven from the SwiftUI environment.
 
 - **Styles.** `NeumorphicButtonStyle` and `NeumorphicToggleStyle` are plain SwiftUI
   `ButtonStyle` / `ToggleStyle` values. Both build on one internal surface, so a button and a
-  toggle always match.
+  toggle under the same theme look the same.
 - **Shadows.** `neumorphicShadow()` adds the raised shadow pair behind a filled shape;
   `neumorphicInnerShadow(in:)` carves the same shape into a recessed well (iOS 16 / macOS 13).
 - **Theming.** `NeumorphicPalette` holds the colors and `NeumorphicMetrics` holds the shape
   (corner radius, shadow blur, stroke width, depth). You inject them once with
-  `neumorphicTheme(_:)` / `neumorphicMetrics(_:)`, and the styles read them through two private
-  environment keys, so changing either re-renders the subtree.
-- **The look is geometry.** A single `depth` sets both shadow offsets; the raised and recessed
-  looks use the same offsets, inverted, so they read as opposite reliefs.
+  `neumorphicTheme(_:)` / `neumorphicMetrics(_:)`, and the styles and the shadow modifiers read
+  them from the environment, so changing either re-renders the subtree.
+
+The look is geometry: one `depth` value sets every shadow offset. The raised shadow and the
+recessed well use the same pair of offsets; one is drawn behind the shape and the other inside
+it, which flips the relief. A pressed button or an on toggle swaps and halves its two shadows.
 
 There is no global state and no setup step: the package layers on top of your own views, and
-you still draw your own background.
+you still draw your own background (the default palette is tuned for a light one).
 
 ## Contributing
 Open the package in **Xcode 16 or newer** and you're ready. That's all the tests need.

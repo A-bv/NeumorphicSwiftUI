@@ -18,6 +18,7 @@ were not tagged.
 
 ### Changed
 - A disabled button or toggle now dims, so it no longer looks identical to an active one.
+- `NeumorphicPalette` and `NeumorphicMetrics` now conform to `Sendable`, so apps using them build clean under strict concurrency.
 
 ## 3.5.0 - 2026-11-26
 

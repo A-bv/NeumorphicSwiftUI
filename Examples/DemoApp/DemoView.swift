@@ -1,8 +1,9 @@
 import SwiftUI
 import NeumorphicSwiftUI
 
-// A one-screen tour of the package. It injects one palette, then shows each style once,
-// each in its own small struct so you can see exactly how it is used.
+// A one-screen tour of the button, toggle, and raised shadow. It injects one palette, then
+// shows each of these once, each in its own small struct so you can see exactly how it is used.
+// The recessed well and custom metrics are not shown here; see the package README.
 //
 // To run it, add NeumorphicSwiftUI to an iOS app via Swift Package Manager, drop this
 // file in, and use `DemoView()` as the app's root view.

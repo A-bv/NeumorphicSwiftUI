@@ -4,16 +4,28 @@ All notable changes to this project are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+Git tags exist from 3.2.0 onward; the earlier versions are recorded here for history but
+were not tagged.
 
 ## Unreleased
+
+### Fixed
+- `neumorphicInnerShadow(in:)` now shows under the default palette. It fills the well with
+  `background`, which defaults to `.clear`; it now falls back to the opaque `gradientEnd` in
+  that case, so a recess is visible without building the palette from a surface color.
+- `neumorphicShadow()` no longer casts its two shadows on the same view, the stacking already
+  fixed for the button and toggle in 3.4.1, so small raised shapes keep crisp edges.
+
+### Changed
+- A disabled button or toggle now dims, so it no longer looks identical to an active one.
 
 ## 3.5.0 - 2026-11-26
 
 ### Added
 - `neumorphicInnerShadow(in:)` carves a view into a recessed well of any shape, the inset
   mirror of `neumorphicShadow()`. It reads the palette and metrics from the environment
-  like the raised shadow. Requires iOS 16 / macOS 13, since it uses SwiftUI's inner
-  `ShapeStyle` shadows.
+  like the raised shadow, with optional `depth:` and `radius:` to override them per well.
+  Requires iOS 16 / macOS 13, since it uses SwiftUI's inner `ShapeStyle` shadows.
 
 ## 3.4.1 - 2026-11-10
 
@@ -35,7 +47,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `NeumorphicMetrics` tunes the corner radius, shadow softness, stroke width, and depth.
   Inject it with `.neumorphicMetrics(_:)`, or alongside the palette in `.neumorphicTheme`.
 
-## 3.2.0 - 2026-07-04
+## 3.2.0 - 2026-07-09
 
 ### Added
 - `NeumorphicPalette(surface:accent:)` derives the whole palette from one color, so

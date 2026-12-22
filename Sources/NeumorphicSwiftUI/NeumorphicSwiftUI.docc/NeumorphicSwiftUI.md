@@ -1,13 +1,13 @@
 # ``NeumorphicSwiftUI``
 
-Soft neumorphic button, toggle, and surface styles for SwiftUI, themed by your palette.
+Soft neumorphic button and toggle styles for SwiftUI, plus raised and recessed shadows, themed by your palette.
 
 ## Overview
 
 NeumorphicSwiftUI gives you the pressed-and-raised neumorphic look as plain SwiftUI
-styles you apply with a single modifier. It ships no colors of its own: you inject a
-``NeumorphicPalette`` through the environment with ``SwiftUICore/View/neumorphicTheme(_:)``,
-so it fits any app's design system.
+styles you apply with a single modifier. It comes with a light default palette, and you
+inject your own ``NeumorphicPalette`` through the environment with
+``SwiftUICore/View/neumorphicTheme(_:)``, so it fits any app's design system.
 
 ```swift
 ContentView()
@@ -32,8 +32,12 @@ the effect on a light surface.
 ### Theming
 
 - ``NeumorphicPalette``
+- ``NeumorphicMetrics``
 - ``SwiftUICore/View/neumorphicTheme(_:)``
+- ``SwiftUICore/View/neumorphicTheme(_:metrics:)``
+- ``SwiftUICore/View/neumorphicMetrics(_:)``
 
 ### Shadows
 
 - ``SwiftUICore/View/neumorphicShadow()``
+- ``SwiftUICore/View/neumorphicInnerShadow(in:depth:radius:)``

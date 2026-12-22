@@ -15,8 +15,8 @@ public extension EnvironmentValues {
 
 public extension View {
     /// Injects the app's palette into the environment. Apply once near the root;
-    /// every neumorphic style and `neumorphicShadow()` in the subtree reads from it,
-    /// so changing the palette re-renders the affected views.
+    /// every neumorphic style, `neumorphicShadow()`, and `neumorphicInnerShadow(in:)`
+    /// in the subtree reads from it, so changing the palette re-renders the affected views.
     func neumorphicTheme(_ palette: NeumorphicPalette) -> some View {
         environment(\.neumorphicPalette, palette)
     }

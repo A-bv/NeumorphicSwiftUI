@@ -1,11 +1,13 @@
 # DemoApp
 
-A one-screen tour of everything in the package. [`DemoView.swift`](DemoView.swift) is a
-single, self-contained file. It injects one palette, then shows each style once, each in
-its own small struct so you can copy the piece you need.
+A one-screen tour of the button, toggle, and raised shadow. [`DemoView.swift`](DemoView.swift)
+is a single, self-contained file. It injects one palette, then shows each of these once, each in
+its own small struct so you can copy the piece you need. The recessed well
+(`neumorphicInnerShadow(in:)`) and custom `NeumorphicMetrics` are not shown here; see the
+README for those.
 
 ## What you can use
-The package gives you three styles, plus one palette that colors them all:
+This demo covers three of the package's styles, plus the palette that colors them all:
 
 - **`NeumorphicButtonStyle`**, applied with `.buttonStyle(...)`. A normal SwiftUI `Button`
   that presses in while your finger is down, then springs back.

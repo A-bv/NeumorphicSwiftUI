@@ -29,7 +29,7 @@ smart-home panel, or a calculator.
 ## Features
 - **Button and toggle styles**, plus a shadow you can add to any view.
 - **Raised or recessed.** Lift a view with a soft shadow, or carve a shape into an inset well.
-- **One-color theming.** One surface color builds the whole palette, and you can override any color by hand.
+- **One-color theming.** One surface color builds the whole palette, or set every color by hand.
 - **Adjustable shape.** Corner radius, shadow softness, and depth, not only color.
 - **No dependencies, no setup.** It layers on top of your existing views.
 
@@ -42,20 +42,32 @@ smart-home panel, or a calculator.
 
 **Or in `Package.swift`**
 ```swift
+// In your package dependencies:
 .package(url: "https://github.com/A-bv/NeumorphicSwiftUI", from: "3.5.0")
+
+// In the dependencies of the target that uses it:
+.product(name: "NeumorphicSwiftUI", package: "NeumorphicSwiftUI")
 ```
 
 ## Use it
-Pick one color near the top of your app:
+Import it, then pick one color near the top of your app (`myGray` below stands for your own
+color, e.g. `extension Color { static let myGray = Color(white: 0.9) }`):
 ```swift
+import NeumorphicSwiftUI
+
 ContentView()
     .neumorphicTheme(NeumorphicPalette(surface: .myGray))
 ```
+`.neumorphicTheme` only puts the palette in the environment; your view still draws its own
+background, so give that view the same color for the controls to blend in. For dark mode, pass
+a surface that follows `@Environment(\.colorScheme)`; the palette is built from the color you
+give it and does not switch on its own.
+
 Then style anything inside it:
 ```swift
 Button("Send") {}.buttonStyle(NeumorphicButtonStyle())
 Toggle("Dark", isOn: $isOn).toggleStyle(NeumorphicToggleStyle())
-Circle().fill(.myGray).neumorphicShadow()
+Circle().fill(Color.myGray).neumorphicShadow()
 ```
 Want to hand-pick every color instead? The palette takes them all.
 
@@ -64,16 +76,37 @@ Want it rounder, softer, or more raised? Pass metrics alongside the palette:
 ContentView()
     .neumorphicTheme(
         NeumorphicPalette(surface: .myGray),
-        metrics: NeumorphicMetrics(cornerRadius: 20, depth: 6))
+        metrics: NeumorphicMetrics(cornerRadius: 20, shadowRadius: 16, depth: 16))
 ```
 
-Need a recessed well instead of a raised control? Carve any shape (iOS 16):
+Need a recessed well instead of a raised control? Carve any shape (iOS 16 / macOS 13):
 ```swift
-GaugeArc().neumorphicInnerShadow(in: Circle())
-RangeBars().neumorphicInnerShadow(in: RoundedRectangle(cornerRadius: 16))
+Color.clear.frame(width: 120, height: 120).neumorphicInnerShadow(in: Circle())
+Text("-12 dB").padding(28).neumorphicInnerShadow(in: RoundedRectangle(cornerRadius: 16))
 ```
+On iOS 15 / macOS 12 this modifier does not exist, so keep it behind your own
+`if #available(iOS 16, macOS 13, *)` check.
 
-See every style in code: [`Examples/DemoApp`](Examples/DemoApp).
+See the button, toggle, and raised shadow in code: [`Examples/DemoApp`](Examples/DemoApp).
+
+## How it works
+This is a view-layer styling package: no app, no screens, no storage, no networking. It has
+four public parts, and everything is driven from the SwiftUI environment.
+
+- **Styles.** `NeumorphicButtonStyle` and `NeumorphicToggleStyle` are plain SwiftUI
+  `ButtonStyle` / `ToggleStyle` values. Both build on one internal surface, so a button and a
+  toggle always match.
+- **Shadows.** `neumorphicShadow()` adds the raised shadow pair behind a filled shape;
+  `neumorphicInnerShadow(in:)` carves the same shape into a recessed well (iOS 16 / macOS 13).
+- **Theming.** `NeumorphicPalette` holds the colors and `NeumorphicMetrics` holds the shape
+  (corner radius, shadow blur, stroke width, depth). You inject them once with
+  `neumorphicTheme(_:)` / `neumorphicMetrics(_:)`, and the styles read them through two private
+  environment keys, so changing either re-renders the subtree.
+- **The look is geometry.** A single `depth` sets both shadow offsets; the raised and recessed
+  looks use the same offsets, inverted, so they read as opposite reliefs.
+
+There is no global state and no setup step: the package layers on top of your own views, and
+you still draw your own background.
 
 ## Contributing
 Open the package in **Xcode 16 or newer** and you're ready. That's all the tests need.

@@ -113,6 +113,33 @@ struct NeumorphicSwiftUITests {
             .neumorphicTheme(NeumorphicPalette(surface: surface))
         #expect(renderedPixelsDifferingFromBackground(of: view) > 200)
     }
+
+    @available(macOS 13.0, iOS 16.0, *)
+    @Test func raisedAndRecessedReadAsOppositeReliefs() {
+        // The raised shadow and the recessed well pass the same offset pair; the relief flips
+        // only because one draws behind the shape and the other inside it. Compare the
+        // upper-left and lower-right brightness of each look to pin that opposite reading.
+        let deep = NeumorphicMetrics(shadowRadius: 12, depth: 24)
+        let surface = Color(white: 0.85)
+
+        let raised = ZStack {
+            surface
+            Circle().fill(surface).frame(width: 120, height: 120).neumorphicShadow()
+        }
+        .frame(width: 200, height: 200)
+        .neumorphicTheme(NeumorphicPalette(surface: surface), metrics: deep)
+        // Raised: light shadow upper-left, dark shadow lower-right.
+        #expect(averageLuminance(of: raised, x: 38, y: 38) > averageLuminance(of: raised, x: 162, y: 162) + 8)
+
+        let recessed = ZStack {
+            Color(white: 0.86)
+            Color.clear.frame(width: 140, height: 140).neumorphicInnerShadow(in: Circle())
+        }
+        .frame(width: 200, height: 200)
+        .neumorphicTheme(NeumorphicPalette(), metrics: deep)
+        // Recessed: the relief flips, dark upper-left and light lower-right.
+        #expect(averageLuminance(of: recessed, x: 66, y: 66) < averageLuminance(of: recessed, x: 134, y: 134) - 8)
+    }
 }
 
 /// Renders a view to a bitmap and counts the pixels that differ from the top-left corner,
@@ -147,4 +174,34 @@ private func renderedPixelsDifferingFromBackground(of view: some View, side: CGF
         }
     }
     return differing
+}
+
+/// Average luminance (0-255) of a small box centered on (x, y) in a 200x200 render of the view.
+@available(macOS 13.0, iOS 16.0, *)
+@MainActor
+private func averageLuminance(of view: some View, x: Int, y: Int, box: Int = 10) -> Double {
+    let side = 200
+    let renderer = ImageRenderer(content: view.frame(width: CGFloat(side), height: CGFloat(side)))
+    renderer.scale = 1
+    guard let cgImage = renderer.cgImage else { return -1 }
+    let width = cgImage.width, height = cgImage.height
+    let bytesPerRow = width * 4
+    var pixels = [UInt8](repeating: 0, count: bytesPerRow * height)
+    guard let context = CGContext(
+        data: &pixels, width: width, height: height, bitsPerComponent: 8,
+        bytesPerRow: bytesPerRow, space: CGColorSpaceCreateDeviceRGB(),
+        bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+    ) else { return -1 }
+    context.draw(cgImage, in: CGRect(x: 0, y: 0, width: width, height: height))
+
+    var sum = 0.0, count = 0
+    for yy in (y - box)...(y + box) {
+        for xx in (x - box)...(x + box) {
+            guard xx >= 0, yy >= 0, xx < width, yy < height else { continue }
+            let i = yy * bytesPerRow + xx * 4
+            sum += 0.299 * Double(pixels[i]) + 0.587 * Double(pixels[i + 1]) + 0.114 * Double(pixels[i + 2])
+            count += 1
+        }
+    }
+    return count == 0 ? -1 : sum / Double(count)
 }

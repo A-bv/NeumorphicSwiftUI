@@ -59,9 +59,9 @@ ContentView()
     .neumorphicTheme(NeumorphicPalette(surface: .myGray))
 ```
 `.neumorphicTheme` only puts the palette in the environment; your view still draws its own
-background, so give that view the same color for the controls to blend in. For dark mode, pass
-a surface that follows `@Environment(\.colorScheme)`; the palette is built from the color you
-give it and does not switch on its own.
+background, so give that view the same color for the controls to blend in. Give it a surface
+color that adapts to light and dark, such as a system or asset color, and the whole palette
+adapts with it.
 
 Then style anything inside it:
 ```swift

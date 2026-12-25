@@ -1,6 +1,9 @@
 import Testing
 import SwiftUI
 import CoreGraphics
+#if canImport(AppKit)
+import AppKit
+#endif
 @testable import NeumorphicSwiftUI
 
 @MainActor
@@ -43,6 +46,21 @@ struct NeumorphicSwiftUITests {
         let palette = NeumorphicPalette(surface: Color(white: 0.9), accent: .red)
         #expect(palette.highlightStroke == .red)
     }
+
+#if canImport(AppKit)
+    @available(macOS 12.0, *)
+    @Test func aPaletteFromADynamicSurfaceKeepsItsShadesDynamic() {
+        // A surface that differs between light and dark should yield derived shades that do too.
+        let surface = Color(nsColor: NSColor(name: nil) { appearance in
+            appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+                ? NSColor(white: 0.17, alpha: 1) : NSColor(white: 0.90, alpha: 1)
+        })
+        let shade = NeumorphicPalette(surface: surface).gradientEnd
+        let light = resolvedRedComponent(of: shade, in: NSAppearance(named: .aqua)!)
+        let dark = resolvedRedComponent(of: shade, in: NSAppearance(named: .darkAqua)!)
+        #expect(abs(light - dark) > 0.1)
+    }
+#endif
 
     @Test func metricsDefaultsMatchTheBuiltInLook() {
         let metrics = NeumorphicMetrics()
@@ -223,6 +241,20 @@ private func averageLuminance(of view: some View, x: Int, y: Int, box: Int = 10)
     }
     return count == 0 ? -1 : sum / Double(count)
 }
+
+#if canImport(AppKit)
+/// The red component (0-1) of a color resolved for a specific light or dark appearance.
+@MainActor
+private func resolvedRedComponent(of color: Color, in appearance: NSAppearance) -> Double {
+    var value = 0.0
+    appearance.performAsCurrentDrawingAppearance {
+        if let rgb = NSColor(color).usingColorSpace(.deviceRGB) {
+            value = Double(rgb.redComponent)
+        }
+    }
+    return value
+}
+#endif
 
 /// Sum of each pixel's luminance distance from the top-left corner (the background), over a
 /// 180x180 render. Higher means more of the view stands out from its background.

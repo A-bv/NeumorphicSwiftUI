@@ -68,19 +68,48 @@ public struct NeumorphicPalette: Sendable {
 }
 
 private extension Color {
-    /// Returns this color with its brightness moved by `delta` (clamped to `0...1`),
-    /// keeping hue, saturation, and opacity. Used to derive the neumorphic shades from
-    /// one surface color. Returns the color unchanged if it can't be read as HSB.
+    /// Returns this color with its brightness moved by `delta` (clamped to `0...1`), keeping
+    /// hue, saturation, and opacity. It is backed by a dynamic color that re-reads the base for
+    /// the current light or dark appearance, so deriving the shades from a dynamic surface color
+    /// gives shades that follow light and dark too. Returns the color unchanged where the
+    /// platform color types are unavailable.
     func brightened(by delta: Double) -> Color {
-        var hue: CGFloat = 0, saturation: CGFloat = 0, brightness: CGFloat = 0, alpha: CGFloat = 0
         #if canImport(UIKit)
-        guard UIColor(self).getHue(&hue, saturation: &saturation, brightness: &brightness, alpha: &alpha)
-        else { return self }
+        return Color(uiColor: UIColor { traits in
+            UIColor(self).resolvedColor(with: traits).byBrightness(delta)
+        })
         #elseif canImport(AppKit)
-        guard let native = NSColor(self).usingColorSpace(.deviceRGB) else { return self }
-        native.getHue(&hue, saturation: &saturation, brightness: &brightness, alpha: &alpha)
+        return Color(nsColor: NSColor(name: nil) { appearance in
+            var result = NSColor(self)
+            appearance.performAsCurrentDrawingAppearance {
+                if let rgb = NSColor(self).usingColorSpace(.deviceRGB) {
+                    result = rgb.byBrightness(delta)
+                }
+            }
+            return result
+        })
+        #else
+        return self
         #endif
-        return Color(hue: Double(hue), saturation: Double(saturation),
-                     brightness: min(max(Double(brightness) + delta, 0), 1), opacity: Double(alpha))
     }
 }
+
+#if canImport(UIKit)
+private extension UIColor {
+    func byBrightness(_ delta: Double) -> UIColor {
+        var hue: CGFloat = 0, saturation: CGFloat = 0, brightness: CGFloat = 0, alpha: CGFloat = 0
+        guard getHue(&hue, saturation: &saturation, brightness: &brightness, alpha: &alpha) else { return self }
+        return UIColor(hue: hue, saturation: saturation,
+                       brightness: min(max(brightness + CGFloat(delta), 0), 1), alpha: alpha)
+    }
+}
+#elseif canImport(AppKit)
+private extension NSColor {
+    func byBrightness(_ delta: Double) -> NSColor {
+        var hue: CGFloat = 0, saturation: CGFloat = 0, brightness: CGFloat = 0, alpha: CGFloat = 0
+        getHue(&hue, saturation: &saturation, brightness: &brightness, alpha: &alpha)
+        return NSColor(hue: hue, saturation: saturation,
+                       brightness: min(max(brightness + CGFloat(delta), 0), 1), alpha: alpha)
+    }
+}
+#endif

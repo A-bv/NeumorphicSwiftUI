@@ -33,7 +33,9 @@ smart-home panel, or a calculator.
 - **Adjustable shape.** Corner radius, shadow softness, and depth, not only color.
 - **No dependencies, no setup.** It layers on top of your existing views.
 
-## Add it to your app
+## Install
+
+**Requirements:** iOS 15+ or macOS 12+. Building the package and running its tests needs Xcode 16 or newer.
 
 **In Xcode**
 1. Open **File ▸ Add Package Dependencies…**
@@ -49,7 +51,7 @@ smart-home panel, or a calculator.
 .product(name: "NeumorphicSwiftUI", package: "NeumorphicSwiftUI")
 ```
 
-## Use it
+## Usage
 Import it, then pick one color near the top of your app (`myGray` below stands for your own
 color, e.g. `extension Color { static let myGray = Color(white: 0.9) }`):
 ```swift
@@ -110,8 +112,11 @@ it, which flips the relief. A pressed button or an on toggle swaps and halves it
 There is no global state and no setup step: the package layers on top of your own views, and
 you still draw your own background (the default palette is tuned for a light one).
 
-## Contributing
-Open the package in **Xcode 16 or newer** and you're ready. That's all the tests need.
+## Tests
+Run the suite from the package root:
+```bash
+swift test
+```
 
 ## License
 MIT. Use it freely, just keep the notice. See [LICENSE](LICENSE).

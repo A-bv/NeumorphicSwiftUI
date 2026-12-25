@@ -38,8 +38,17 @@ struct NeumorphicSwiftUITests {
         let surface = Color(white: 0.9)
         let palette = NeumorphicPalette(surface: surface)
         #expect(palette.background == surface)
-        #expect(palette.gradientStart != palette.gradientEnd)
         #expect(palette.highlightStroke == .accentColor)
+        #if canImport(AppKit)
+        // gradientStart is the lighter shade and gradientEnd the darker one. Comparing the two
+        // Color values directly only proves they are different objects, because the derived shades
+        // are dynamic colors that never compare equal; resolve each and check the brightness order
+        // instead, so the test fails if both shades are derived with the same brightness shift.
+        for appearance in [NSAppearance(named: .aqua)!, NSAppearance(named: .darkAqua)!] {
+            #expect(resolvedRedComponent(of: palette.gradientStart, in: appearance)
+                > resolvedRedComponent(of: palette.gradientEnd, in: appearance))
+        }
+        #endif
     }
 
     @Test func surfaceInitUsesTheGivenAccent() {

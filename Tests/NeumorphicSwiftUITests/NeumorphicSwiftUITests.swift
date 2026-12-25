@@ -107,119 +107,137 @@ struct NeumorphicSwiftUITests {
         #expect(offsets.light == -6)
     }
 
-    // The two tests below render the modifiers off-screen and confirm they draw something
-    // other than the background, covering the fixes that made the recess show under the
-    // default palette and kept the raised shadow from stacking.
-
     @available(macOS 13.0, iOS 16.0, *)
-    @Test func recessedWellIsVisibleUnderTheDefaultPalette() {
+    @Test func recessedWellDrawsSomethingUnderTheDefaultPalette() throws {
+        // Checks only that the well renders non-background pixels under the default palette
+        // (the fill fallback). It does not judge the recess direction.
         let view = Color.clear.frame(width: 120, height: 120)
             .neumorphicInnerShadow(in: Circle())
             .padding(30)
             .background(Color(white: 0.86))
             .neumorphicTheme(NeumorphicPalette())
-        #expect(renderedPixelsDifferingFromBackground(of: view) > 200)
+        let image = try #require(render(view))
+        #expect(image.pixelsDifferingFromBackground() > 200)
     }
 
     @available(macOS 13.0, iOS 16.0, *)
-    @Test func raisedShadowRendersBehindAShape() {
+    @Test func raisedShadowDrawsBehindAShape() throws {
+        // Checks only that the raised modifier renders non-background pixels, not their layout.
         let surface = Color(white: 0.9)
         let view = Circle().fill(surface).frame(width: 110, height: 110)
             .neumorphicShadow()
             .padding(30)
             .background(surface)
             .neumorphicTheme(NeumorphicPalette(surface: surface))
-        #expect(renderedPixelsDifferingFromBackground(of: view) > 200)
+        let image = try #require(render(view))
+        #expect(image.pixelsDifferingFromBackground() > 200)
     }
 
     @available(macOS 13.0, iOS 16.0, *)
-    @Test func raisedAndRecessedReadAsOppositeReliefs() {
+    @Test func raisedAndRecessedReadAsOppositeReliefs() throws {
         // The raised shadow and the recessed well pass the same offset pair; the relief flips
         // only because one draws behind the shape and the other inside it. Compare the
         // upper-left and lower-right brightness of each look to pin that opposite reading.
         let deep = NeumorphicMetrics(shadowRadius: 12, depth: 24)
         let surface = Color(white: 0.85)
 
-        let raised = ZStack {
+        let raised = try #require(render(ZStack {
             surface
             Circle().fill(surface).frame(width: 120, height: 120).neumorphicShadow()
         }
-        .frame(width: 200, height: 200)
-        .neumorphicTheme(NeumorphicPalette(surface: surface), metrics: deep)
+        .neumorphicTheme(NeumorphicPalette(surface: surface), metrics: deep), side: 200))
         // Raised: light shadow upper-left, dark shadow lower-right.
-        #expect(averageLuminance(of: raised, x: 38, y: 38) > averageLuminance(of: raised, x: 162, y: 162) + 8)
+        #expect(raised.averageLuminance(x: 38, y: 38) > raised.averageLuminance(x: 162, y: 162) + 8)
 
-        let recessed = ZStack {
+        let recessed = try #require(render(ZStack {
             Color(white: 0.86)
             Color.clear.frame(width: 140, height: 140).neumorphicInnerShadow(in: Circle())
         }
-        .frame(width: 200, height: 200)
-        .neumorphicTheme(NeumorphicPalette(), metrics: deep)
+        .neumorphicTheme(NeumorphicPalette(), metrics: deep), side: 200))
         // Recessed: the relief flips, dark upper-left and light lower-right.
-        #expect(averageLuminance(of: recessed, x: 66, y: 66) < averageLuminance(of: recessed, x: 134, y: 134) - 8)
+        #expect(recessed.averageLuminance(x: 66, y: 66) < recessed.averageLuminance(x: 134, y: 134) - 8)
     }
 
     @available(macOS 13.0, iOS 16.0, *)
-    @Test func aDisabledControlRendersDimmerThanAnEnabledOne() {
+    @Test func aDisabledControlRendersDimmerThanAnEnabledOne() throws {
         let surface = Color(white: 0.85)
         func control(disabled: Bool) -> some View {
             ZStack {
                 surface
                 Button("Go") {}.buttonStyle(NeumorphicButtonStyle()).disabled(disabled)
             }
-            .frame(width: 200, height: 200)
             .neumorphicTheme(NeumorphicPalette(surface: surface))
         }
-        let enabled = totalContrastFromBackground(of: control(disabled: false))
-        let disabled = totalContrastFromBackground(of: control(disabled: true))
+        let enabled = try #require(render(control(disabled: false), side: 200)).totalContrastFromBackground()
+        let disabled = try #require(render(control(disabled: true), side: 200)).totalContrastFromBackground()
         #expect(enabled > 0)
         // The disabled surface renders at half opacity, so it blends toward the background.
         #expect(disabled < enabled * 0.8)
     }
 }
 
-/// Renders a view to a bitmap and counts the pixels that differ from the top-left corner,
-/// taken as the background. Returns -1 if the platform cannot produce the image.
+/// A rendered bitmap of a view, with helpers to measure it. Build one with `render(_:)`.
 @available(macOS 13.0, iOS 16.0, *)
-@MainActor
-private func renderedPixelsDifferingFromBackground(of view: some View, side: CGFloat = 180) -> Int {
-    let renderer = ImageRenderer(content: view.frame(width: side, height: side))
-    renderer.scale = 1
-    guard let cgImage = renderer.cgImage else { return -1 }
-    let width = cgImage.width, height = cgImage.height
-    let bytesPerRow = width * 4
-    var pixels = [UInt8](repeating: 0, count: bytesPerRow * height)
-    guard let context = CGContext(
-        data: &pixels, width: width, height: height, bitsPerComponent: 8,
-        bytesPerRow: bytesPerRow, space: CGColorSpaceCreateDeviceRGB(),
-        bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-    ) else { return -1 }
-    context.draw(cgImage, in: CGRect(x: 0, y: 0, width: width, height: height))
+private struct RenderedImage {
+    let pixels: [UInt8]
+    let width: Int
+    let height: Int
+    let bytesPerRow: Int
 
-    func pixel(_ x: Int, _ y: Int) -> (Int, Int, Int) {
+    private func luminance(x: Int, y: Int) -> Double {
         let i = y * bytesPerRow + x * 4
-        return (Int(pixels[i]), Int(pixels[i + 1]), Int(pixels[i + 2]))
+        return 0.299 * Double(pixels[i]) + 0.587 * Double(pixels[i + 1]) + 0.114 * Double(pixels[i + 2])
     }
-    let background = pixel(2, 2)
-    var differing = 0
-    for y in 0..<height {
-        for x in 0..<width {
-            let p = pixel(x, y)
-            let delta = abs(p.0 - background.0) + abs(p.1 - background.1) + abs(p.2 - background.2)
-            if delta > 16 { differing += 1 }
+
+    /// The top-left corner, taken as the background.
+    private var backgroundLuminance: Double { luminance(x: 2, y: 2) }
+
+    /// Average luminance (0-255) of a box centered on (x, y).
+    func averageLuminance(x: Int, y: Int, box: Int = 10) -> Double {
+        var sum = 0.0, count = 0
+        for yy in (y - box)...(y + box) where yy >= 0 && yy < height {
+            for xx in (x - box)...(x + box) where xx >= 0 && xx < width {
+                sum += luminance(x: xx, y: yy)
+                count += 1
+            }
         }
+        return count == 0 ? 0 : sum / Double(count)
     }
-    return differing
+
+    /// Number of pixels whose luminance is more than `threshold` from the background.
+    func pixelsDifferingFromBackground(threshold: Double = 16) -> Int {
+        let background = backgroundLuminance
+        var differing = 0
+        for y in 0..<height {
+            for x in 0..<width where abs(luminance(x: x, y: y) - background) > threshold {
+                differing += 1
+            }
+        }
+        return differing
+    }
+
+    /// Sum over every pixel of its luminance distance from the background.
+    func totalContrastFromBackground() -> Double {
+        let background = backgroundLuminance
+        var total = 0.0
+        for y in 0..<height {
+            for x in 0..<width {
+                total += abs(luminance(x: x, y: y) - background)
+            }
+        }
+        return total
+    }
 }
 
-/// Average luminance (0-255) of a small box centered on (x, y) in a 200x200 render of the view.
+/// Renders a view off-screen to a `side` by `side` bitmap. Returns nil when ImageRenderer
+/// produces no image, so a caller using `try #require` fails the test instead of measuring
+/// an empty result.
 @available(macOS 13.0, iOS 16.0, *)
 @MainActor
-private func averageLuminance(of view: some View, x: Int, y: Int, box: Int = 10) -> Double {
-    let side = 200
-    let renderer = ImageRenderer(content: view.frame(width: CGFloat(side), height: CGFloat(side)))
+private func render(_ view: some View, side: CGFloat = 180) -> RenderedImage? {
+    let renderer = ImageRenderer(content: view.frame(width: side, height: side))
     renderer.scale = 1
-    guard let cgImage = renderer.cgImage else { return -1 }
+    guard let cgImage = renderer.cgImage else { return nil }
     let width = cgImage.width, height = cgImage.height
     let bytesPerRow = width * 4
     var pixels = [UInt8](repeating: 0, count: bytesPerRow * height)
@@ -227,19 +245,9 @@ private func averageLuminance(of view: some View, x: Int, y: Int, box: Int = 10)
         data: &pixels, width: width, height: height, bitsPerComponent: 8,
         bytesPerRow: bytesPerRow, space: CGColorSpaceCreateDeviceRGB(),
         bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-    ) else { return -1 }
+    ) else { return nil }
     context.draw(cgImage, in: CGRect(x: 0, y: 0, width: width, height: height))
-
-    var sum = 0.0, count = 0
-    for yy in (y - box)...(y + box) {
-        for xx in (x - box)...(x + box) {
-            guard xx >= 0, yy >= 0, xx < width, yy < height else { continue }
-            let i = yy * bytesPerRow + xx * 4
-            sum += 0.299 * Double(pixels[i]) + 0.587 * Double(pixels[i + 1]) + 0.114 * Double(pixels[i + 2])
-            count += 1
-        }
-    }
-    return count == 0 ? -1 : sum / Double(count)
+    return RenderedImage(pixels: pixels, width: width, height: height, bytesPerRow: bytesPerRow)
 }
 
 #if canImport(AppKit)
@@ -255,34 +263,3 @@ private func resolvedRedComponent(of color: Color, in appearance: NSAppearance) 
     return value
 }
 #endif
-
-/// Sum of each pixel's luminance distance from the top-left corner (the background), over a
-/// 180x180 render. Higher means more of the view stands out from its background.
-@available(macOS 13.0, iOS 16.0, *)
-@MainActor
-private func totalContrastFromBackground(of view: some View, side: CGFloat = 180) -> Double {
-    let renderer = ImageRenderer(content: view.frame(width: side, height: side))
-    renderer.scale = 1
-    guard let cgImage = renderer.cgImage else { return -1 }
-    let width = cgImage.width, height = cgImage.height
-    let bytesPerRow = width * 4
-    var pixels = [UInt8](repeating: 0, count: bytesPerRow * height)
-    guard let context = CGContext(
-        data: &pixels, width: width, height: height, bitsPerComponent: 8,
-        bytesPerRow: bytesPerRow, space: CGColorSpaceCreateDeviceRGB(),
-        bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-    ) else { return -1 }
-    context.draw(cgImage, in: CGRect(x: 0, y: 0, width: width, height: height))
-
-    func luminance(_ i: Int) -> Double {
-        0.299 * Double(pixels[i]) + 0.587 * Double(pixels[i + 1]) + 0.114 * Double(pixels[i + 2])
-    }
-    let background = luminance(2 * bytesPerRow + 2 * 4)
-    var total = 0.0
-    for y in 0..<height {
-        for x in 0..<width {
-            total += abs(luminance(y * bytesPerRow + x * 4) - background)
-        }
-    }
-    return total
-}

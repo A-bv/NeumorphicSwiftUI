@@ -35,6 +35,7 @@ struct ButtonExample: View {
                 .foregroundStyle(.blue)
         }
         .buttonStyle(NeumorphicButtonStyle())
+        .accessibilityLabel("Send")
     }
 }
 
@@ -50,6 +51,7 @@ struct ToggleExample: View {
         }
         .toggleStyle(NeumorphicToggleStyle())
         .labelsHidden()
+        .accessibilityLabel("Dark mode")
     }
 }
 

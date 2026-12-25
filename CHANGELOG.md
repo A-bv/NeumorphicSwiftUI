@@ -15,10 +15,14 @@ were not tagged.
   that case, so a recess is visible without building the palette from a surface color.
 - `neumorphicShadow()` no longer casts its two shadows on the same view, the stacking already
   fixed for the button and toggle in 3.4.1, so small raised shapes keep crisp edges.
+- The neumorphic toggle now exposes a system switch to the accessibility system, so VoiceOver
+  reports the toggle role and the system's own translated on/off value instead of a button with
+  a hand-written value.
 
 ### Changed
 - A disabled button or toggle now dims, so it no longer looks identical to an active one.
 - `NeumorphicPalette` and `NeumorphicMetrics` now conform to `Sendable`, so apps using them build clean under strict concurrency.
+- A palette built from one surface color now follows light and dark on its own: give it a dynamic surface color and each derived shade resolves for the current appearance.
 
 ## 3.5.0 - 2026-11-26
 

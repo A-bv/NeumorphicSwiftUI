@@ -1,10 +1,14 @@
 # NeumorphicSwiftUI
 
+**NeumorphicSwiftUI adds button and toggle styles to SwiftUI, and a shadow for any view, that look pressed into or raised out of the background.**
+
 [![CI](https://github.com/A-bv/NeumorphicSwiftUI/actions/workflows/ci.yml/badge.svg)](https://github.com/A-bv/NeumorphicSwiftUI/actions/workflows/ci.yml)
 ![iOS 15+](https://img.shields.io/badge/iOS-15%2B-1575F9)
 ![macOS 12+](https://img.shields.io/badge/macOS-12%2B-1575F9)
 ![Swift 5.9](https://img.shields.io/badge/Swift-5.9-F05138?logo=swift&logoColor=white)
 [![License: MIT](https://img.shields.io/badge/License-MIT-3DA639)](LICENSE)
+
+This is the neumorphic look: a control shares the background color and stands out only through light and shadow. One surface color builds the whole palette, or you set every color by hand. It has no dependencies.
 
 <table>
   <tr>
@@ -19,36 +23,11 @@
 
 *Press the button, hold the switch. The same controls in light and dark, shown in four of the palettes you can give it.*
 
-Soft, tactile controls for SwiftUI: buttons and toggles that look gently pressed into
-the screen or lifted out of it. It's the calm, modern *neumorphic* look, and you add it
-to your own app in one line, in your own colors.
-
-It fits anywhere a soft, physical feel suits the design, such as a music player, a
-smart-home panel, or a calculator.
-
-## Features
-- **Button and toggle styles**, plus a shadow you can add to any view.
-- **Raised or recessed.** Lift a view with a soft shadow, or carve a shape into an inset well.
-- **One-color theming.** One surface color builds the whole palette, or set every color by hand.
-- **Adjustable shape.** Corner radius, shadow softness, and depth, not only color.
-- **No dependencies, no setup.** It layers on top of your existing views.
-
 ## Install
 
-**Requirements:** iOS 15+ or macOS 12+. Building the package and running its tests needs Xcode 16 or newer.
-
-**In Xcode**
-1. Open **File ▸ Add Package Dependencies…**
-2. Paste `https://github.com/A-bv/NeumorphicSwiftUI` into the search box (top right).
-3. Leave the rule on **Up to Next Major Version**, then **Add Package** to your app.
-
-**Or in `Package.swift`**
-```swift
-// In your package dependencies:
-.package(url: "https://github.com/A-bv/NeumorphicSwiftUI", from: "3.5.0")
-
-// In the dependencies of the target that uses it:
-.product(name: "NeumorphicSwiftUI", package: "NeumorphicSwiftUI")
+In Xcode, open **File ▸ Add Package Dependencies…** and paste the URL:
+```
+https://github.com/A-bv/NeumorphicSwiftUI
 ```
 
 ## Usage
@@ -71,9 +50,9 @@ Button("Send") {}.buttonStyle(NeumorphicButtonStyle())
 Toggle("Dark", isOn: $isOn).toggleStyle(NeumorphicToggleStyle())
 Circle().fill(Color.myGray).neumorphicShadow()
 ```
-Want to hand-pick every color instead? The palette takes them all.
+To set every color yourself, use the memberwise initializer, which takes them all.
 
-Want it rounder, softer, or more raised? Pass metrics alongside the palette:
+To change the corner radius, shadow softness, or depth, pass metrics alongside the palette:
 ```swift
 ContentView()
     .neumorphicTheme(
@@ -81,7 +60,7 @@ ContentView()
         metrics: NeumorphicMetrics(cornerRadius: 20, shadowRadius: 16, depth: 16))
 ```
 
-Need a recessed well instead of a raised control? Carve any shape (iOS 16 / macOS 13):
+To carve a shape into a recessed well instead of raising a control, use the inner shadow (iOS 16 / macOS 13):
 ```swift
 Color.clear.frame(width: 120, height: 120).neumorphicInnerShadow(in: Circle())
 Text("-12 dB").padding(28).neumorphicInnerShadow(in: RoundedRectangle(cornerRadius: 16))
@@ -107,10 +86,10 @@ Every shadow offset is computed from `depth`. The raised shadow and the recessed
 The package layers on top of your own views, and you still draw your own background. The default palette, used when you set none, suits a light background.
 
 ## Tests
-Run the suite from the package root:
+Run the suite from the package root. It covers the palette derivation, the shadow geometry, and that the styles render:
 ```bash
 swift test
 ```
 
 ## License
-MIT. Use it freely, just keep the notice. See [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE).

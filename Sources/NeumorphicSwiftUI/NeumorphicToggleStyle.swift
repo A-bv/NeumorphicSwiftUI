@@ -20,16 +20,12 @@ public struct NeumorphicToggleStyle: ToggleStyle {
         // Switch state instantly, matching NeumorphicButtonStyle's crisp press instead
         // of letting the background fade between the on and off looks.
         .animation(nil, value: configuration.isOn)
-        // Re-expose the switch semantics that wrapping the toggle in a Button would
-        // otherwise drop: the on/off value everywhere, plus the toggle trait on iOS 17+.
-        // "On"/"Off" are localized keys resolved in the host app's bundle, so an app can
-        // translate them by adding those keys to its own strings.
-        .accessibilityValue(configuration.isOn ? Text("On") : Text("Off"))
-        .accessibilityAddTraits(toggleTraits)
-    }
-
-    private var toggleTraits: AccessibilityTraits {
-        if #available(iOS 17.0, macOS 14.0, *) { .isToggle } else { [] }
+        // Hand the accessibility system a real switch bound to the same state, so VoiceOver
+        // reports the toggle role and the system's own translated on/off value on every
+        // supported version instead of the wrapped button's.
+        .accessibilityRepresentation {
+            Toggle(isOn: configuration.$isOn) { configuration.label }
+        }
     }
 }
 

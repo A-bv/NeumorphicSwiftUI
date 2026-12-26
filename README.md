@@ -86,7 +86,7 @@ Every shadow offset is computed from `depth`. The raised shadow and the recessed
 The package layers on top of your own views, and you still draw your own background. The default palette, used when you set none, suits a light background.
 
 ## Tests
-Run the suite from the package root. It covers the palette derivation, the shadow geometry, and that the styles render:
+Run the suite from the package root. It covers the palette derivation, the shadow geometry, and that the button style and both shadows render:
 ```bash
 swift test
 ```

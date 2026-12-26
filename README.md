@@ -70,6 +70,14 @@ On iOS 15 / macOS 12 this modifier does not exist, so keep it behind your own
 
 See the button, toggle, and raised shadow in code: [`Examples/DemoApp`](Examples/DemoApp).
 
+## Accessibility
+
+Not reviewed against WCAG 2.1 AA.
+
+- **VoiceOver:** the toggle is announced as a switch with its on or off value, a button keeps its label, and the shadows are skipped.
+- **Text size:** labels follow the user's chosen size, because the styles don't change their font.
+- **Contrast:** a control has the color of its background, so its edges are faint. Check them with your colors.
+
 ## Architecture
 
 The library is a styling layer for SwiftUI views: it has no app, no screens, no storage, no networking and no global state. The code has three public parts:

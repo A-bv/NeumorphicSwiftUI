@@ -72,11 +72,10 @@ See the button, toggle, and raised shadow in code: [`Examples/DemoApp`](Examples
 
 ## Accessibility
 
-Not reviewed against WCAG 2.1 AA.
+**Grade: 0/3.** Not reviewed against WCAG 2.1 AA.
 
-- **VoiceOver:** the toggle is announced as a switch with its on or off value, a button keeps its label, and the shadows are skipped.
-- **Text size:** labels follow the user's chosen size, because the styles don't change their font.
-- **Contrast:** a control has the color of its background, so its edges are faint. Check them with your colors.
+- **Built in:** VoiceOver announces the toggle as a switch with its value and skips the shadows. Labels follow the user's chosen text size.
+- **Up to your app:** the edges of the controls are faint, so check them with your colors.
 
 ## Architecture
 

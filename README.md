@@ -3,9 +3,9 @@
 **Button and toggle styles for SwiftUI, and a shadow for any view, that look pressed into or raised out of the background.**
 
 [![CI](https://github.com/A-bv/NeumorphicSwiftUI/actions/workflows/ci.yml/badge.svg)](https://github.com/A-bv/NeumorphicSwiftUI/actions/workflows/ci.yml)
-![iOS 15+](https://img.shields.io/badge/iOS-15%2B-1575F9)
-![macOS 12+](https://img.shields.io/badge/macOS-12%2B-1575F9)
 ![Swift 5.9](https://img.shields.io/badge/Swift-5.9-F05138?logo=swift&logoColor=white)
+![iOS 15+ | macOS 12+](https://img.shields.io/badge/platform-iOS%2015%2B%20%7C%20macOS%2012%2B-007AFF?logo=apple&logoColor=white)
+![SPM](https://img.shields.io/badge/SPM-compatible-success)
 [![License: MIT](https://img.shields.io/badge/License-MIT-lightgrey)](LICENSE)
 
 This is the neumorphic look: a control shares the background color and stands out only through light and shadow. One surface color builds the whole palette, or you set every color by hand. It has no dependencies.
@@ -25,7 +25,7 @@ This is the neumorphic look: a control shares the background color and stands ou
 
 ## Install
 
-In Xcode, open **File ▸ Add Package Dependencies…** and paste the URL:
+In Xcode, **File ▸ Add Package Dependencies…** and paste:
 ```
 https://github.com/A-bv/NeumorphicSwiftUI
 ```
@@ -99,10 +99,12 @@ Design choices:
 - **Concurrency:** the Theme's colors and sizes are `Sendable`, safe to use from any thread.
 
 ## Tests
-Run the suite from the package root. It covers the palette derivation, the shadow geometry, and that the button style and both shadows render:
-```bash
+
+```sh
 swift test
 ```
+
+The tests cover the palette derivation, the shadow geometry, and that the button style and both shadows render.
 
 ## License
 MIT. See [LICENSE](LICENSE).

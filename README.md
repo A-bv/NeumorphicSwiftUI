@@ -1,12 +1,12 @@
 # NeumorphicSwiftUI
 
-**NeumorphicSwiftUI adds button and toggle styles to SwiftUI, and a shadow for any view, that look pressed into or raised out of the background.**
+**Button and toggle styles for SwiftUI, and a shadow for any view, that look pressed into or raised out of the background.**
 
 [![CI](https://github.com/A-bv/NeumorphicSwiftUI/actions/workflows/ci.yml/badge.svg)](https://github.com/A-bv/NeumorphicSwiftUI/actions/workflows/ci.yml)
 ![iOS 15+](https://img.shields.io/badge/iOS-15%2B-1575F9)
 ![macOS 12+](https://img.shields.io/badge/macOS-12%2B-1575F9)
 ![Swift 5.9](https://img.shields.io/badge/Swift-5.9-F05138?logo=swift&logoColor=white)
-[![License: MIT](https://img.shields.io/badge/License-MIT-3DA639)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-lightgrey)](LICENSE)
 
 This is the neumorphic look: a control shares the background color and stands out only through light and shadow. One surface color builds the whole palette, or you set every color by hand. It has no dependencies.
 

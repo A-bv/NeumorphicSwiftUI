@@ -72,18 +72,31 @@ See the button, toggle, and raised shadow in code: [`Examples/DemoApp`](Examples
 
 ## Architecture
 
-The library is a styling layer for SwiftUI views: it has no app, no screens, no storage and no networking. The code has three public parts:
+The library is a styling layer for SwiftUI views: it has no app, no screens, no storage, no networking and no global state. The code has three public parts:
 
-- **Styles** draw the controls: `NeumorphicButtonStyle` and `NeumorphicToggleStyle` are SwiftUI `ButtonStyle` and `ToggleStyle` values. Both build on one internal surface, so a button and a toggle under the same theme look the same.
-- **Shadows** give a shape its relief: `neumorphicShadow()` adds the raised shadow pair behind a filled shape, and `neumorphicInnerShadow(in:)` carves a given shape into a recessed well (iOS 16, macOS 13).
-- **Theming** holds the look: `NeumorphicPalette` holds the colors, and `NeumorphicMetrics` holds the shape.
-  - e.g. the corner radius, the shadow blur, the stroke width and the depth.
+- **Styles** draw a button and a toggle, as a SwiftUI `ButtonStyle` and a `ToggleStyle`.
+  - e.g. `NeumorphicButtonStyle`, `NeumorphicToggleStyle`.
+- **Shadows** make a shape look raised or pressed in: one raises a filled shape, the other carves a shape into a recessed well.
+  - e.g. `neumorphicShadow()`, `neumorphicInnerShadow(in:)`.
+- **Theme** holds the look: the colors and the sizes.
+  - e.g. `NeumorphicPalette` for the colors, `NeumorphicMetrics` for the corner radius, shadow blur, stroke width and depth.
 
-The parts meet in the SwiftUI environment. `neumorphicTheme(_:)` sets the palette and `neumorphicMetrics(_:)` sets the metrics for the views under it. The Styles and the Shadows read them from there, so changing either redraws the views that read it. Both have a default, so there is no setup step. There is no global state.
+Workflow:
 
-Every shadow offset is computed from `depth`. The raised shadow and the recessed well use the same pair of offsets. One is drawn behind the shape and the other inside it, which flips the relief. A pressed button, or a toggle that is on, swaps its two shadows and halves their offsets.
+- **Set:** the app sets the Theme on a view, and the SwiftUI environment passes it to the views under it.
+  - e.g. `neumorphicTheme(_:)` for the colors, `neumorphicMetrics(_:)` for the sizes.
+- **Draw:** the Styles and the Shadows read the Theme from the environment, so a change to the Theme redraws them.
 
-The package layers on top of your own views, and you still draw your own background. The default palette, used when you set none, suits a light background.
+Design choices:
+
+- **Defaults:** the colors and the sizes each have a default, so there is no setup step. The default colors suit a light background.
+- **Shared surface:** the two Styles draw with the same internal view, so a button and a toggle under the same Theme look the same.
+  - e.g. `NeumorphicSurface`.
+- **Depth:** every shadow's offset, its distance from the shape, is computed from the depth, so a larger depth looks more raised.
+- **Raised and recessed:** the raised shadow and the recessed well use the same two offsets. The first draws its shadows behind the shape. The second draws them inside it, which makes the shape look pressed in.
+- **Pressed look:** a pressed button, or a toggle that is on, swaps its two shadows and halves their offsets.
+- **Separate shadows:** a raised shape has a light shadow and a dark one. The Styles and the raised shadow draw each one behind its own copy of the shape, so one does not shade the other.
+- **Concurrency:** the Theme's colors and sizes are `Sendable`, safe to use from any thread.
 
 ## Tests
 Run the suite from the package root. It covers the palette derivation, the shadow geometry, and that the button style and both shadows render:

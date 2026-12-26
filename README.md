@@ -92,7 +92,7 @@ Design choices:
 - **Defaults:** the colors and the sizes each have a default, so there is no setup step. The default colors suit a light background.
 - **Shared surface:** the two Styles draw with the same internal view, so a button and a toggle under the same Theme look the same.
   - e.g. `NeumorphicSurface`.
-- **Depth:** every shadow's offset, its distance from the shape, is computed from the depth, so a larger depth looks more raised.
+- **Depth:** every shadow's offset, its distance from the shape, is computed from the depth, so a larger depth looks more raised, and a well looks deeper.
 - **Raised and recessed:** the raised shadow and the recessed well use the same two offsets. The first draws its shadows behind the shape. The second draws them inside it, which makes the shape look pressed in.
 - **Pressed look:** a pressed button, or a toggle that is on, swaps its two shadows and halves their offsets.
 - **Separate shadows:** a raised shape has a light shadow and a dark one. The Styles and the raised shadow draw each one behind its own copy of the shape, so one does not shade the other.

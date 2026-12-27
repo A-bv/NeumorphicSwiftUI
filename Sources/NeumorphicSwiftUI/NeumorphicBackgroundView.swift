@@ -5,6 +5,7 @@ import SwiftUI
 struct NeumorphicBackgroundView<S: Shape>: View {
     @Environment(\.neumorphicPalette) private var palette
     @Environment(\.neumorphicMetrics) private var metrics
+    @Environment(\.colorSchemeContrast) private var contrast
     var isHighlighted: Bool
     var shape: S
 
@@ -33,10 +34,15 @@ struct NeumorphicBackgroundView<S: Shape>: View {
     }
 
     /// The stroke is a gradient when pressed and a solid `background` otherwise, so
-    /// the two static styles are erased to a single type.
+    /// the two static styles are erased to a single type. With Increase Contrast on, the
+    /// resting control takes `contrastEdge`, a stroke that meets 3:1 against the surface, so
+    /// its edge is visible there, not only its soft shadow.
     private var strokeStyle: AnyShapeStyle {
-        isHighlighted
-            ? AnyShapeStyle(gradient(palette.highlightStroke, palette.baseStroke))
+        if isHighlighted {
+            return AnyShapeStyle(gradient(palette.highlightStroke, palette.baseStroke))
+        }
+        return contrast == .increased
+            ? AnyShapeStyle(palette.contrastEdge)
             : AnyShapeStyle(palette.background)
     }
 

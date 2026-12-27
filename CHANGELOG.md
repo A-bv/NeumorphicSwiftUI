@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Git tags exist from 3.2.0 onward; the earlier versions are recorded here for history but
 were not tagged.
 
+## Unreleased
+
+### Added
+- Controls take a stroke that meets 3:1 against the surface when the system Increase Contrast
+  setting is on, so their edge stays visible there. The look is unchanged when it is off.
+
 ## 3.6.0 - 2026-12-27
 
 ### Fixed

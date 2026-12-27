@@ -69,6 +69,18 @@ struct NeumorphicSwiftUITests {
         let dark = resolvedRedComponent(of: shade, in: NSAppearance(named: .darkAqua)!)
         #expect(abs(light - dark) > 0.1)
     }
+
+    @available(macOS 12.0, *)
+    @Test func theContrastEdgeMeetsThreeToOneOnLightAndDarkSurfaces() {
+        // The Increase Contrast edge must clear WCAG 1.4.11 (3:1) against the surface it outlines,
+        // for a light and a dark surface, in both appearances.
+        for surface in [Color(white: 0.90), Color(white: 0.15)] {
+            let palette = NeumorphicPalette(surface: surface)
+            for appearance in [NSAppearance(named: .aqua)!, NSAppearance(named: .darkAqua)!] {
+                #expect(resolvedContrast(palette.contrastEdge, palette.background, in: appearance) >= 3.0)
+            }
+        }
+    }
 #endif
 
     @Test func metricsDefaultsMatchTheBuiltInLook() {
@@ -299,5 +311,28 @@ private func resolvedRedComponent(of color: Color, in appearance: NSAppearance) 
         }
     }
     return value
+}
+
+/// The WCAG relative luminance of a color resolved for a specific appearance.
+@MainActor
+private func resolvedLuminance(of color: Color, in appearance: NSAppearance) -> Double {
+    var value = 0.0
+    appearance.performAsCurrentDrawingAppearance {
+        if let rgb = NSColor(color).usingColorSpace(.deviceRGB) {
+            func lin(_ c: Double) -> Double { c <= 0.03928 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4) }
+            value = 0.2126 * lin(Double(rgb.redComponent))
+                + 0.7152 * lin(Double(rgb.greenComponent))
+                + 0.0722 * lin(Double(rgb.blueComponent))
+        }
+    }
+    return value
+}
+
+/// The WCAG contrast ratio between two colors, each resolved for `appearance`.
+@MainActor
+private func resolvedContrast(_ a: Color, _ b: Color, in appearance: NSAppearance) -> Double {
+    let la = resolvedLuminance(of: a, in: appearance)
+    let lb = resolvedLuminance(of: b, in: appearance)
+    return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
 }
 #endif

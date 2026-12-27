@@ -27,6 +27,11 @@ public struct NeumorphicPalette: Sendable {
     /// blends in, and the fill of a ``SwiftUICore/View/neumorphicInnerShadow(in:depth:radius:)``
     /// well. Defaults to `.clear`; ``init(surface:accent:)`` sets it to the surface.
     public let background: Color
+    /// The stroke drawn around a control at rest only when the system Increase Contrast setting
+    /// is on, so its edge stays visible there. ``init(surface:accent:)`` derives it to meet a
+    /// 3:1 contrast against the surface, darker on a light surface and lighter on a dark one.
+    /// Defaults to `.gray`.
+    public let contrastEdge: Color
 
     /// Builds a palette by setting each color yourself. Every parameter has a default suiting
     /// a light surface, so you can pass only the ones you want to change. Reach for
@@ -38,7 +43,8 @@ public struct NeumorphicPalette: Sendable {
         upperShadow: Color = .white,
         highlightStroke: Color = .accentColor,
         baseStroke: Color = .gray,
-        background: Color = .clear
+        background: Color = .clear,
+        contrastEdge: Color = .gray
     ) {
         self.gradientStart = gradientStart
         self.gradientEnd = gradientEnd
@@ -47,6 +53,7 @@ public struct NeumorphicPalette: Sendable {
         self.highlightStroke = highlightStroke
         self.baseStroke = baseStroke
         self.background = background
+        self.contrastEdge = contrastEdge
     }
 
     /// Builds a full palette from one surface color, deriving the light and dark shades,
@@ -63,7 +70,8 @@ public struct NeumorphicPalette: Sendable {
             upperShadow: surface.brightened(by: 0.12),
             highlightStroke: accent,
             baseStroke: surface.brightened(by: -0.07),
-            background: surface)
+            background: surface,
+            contrastEdge: surface.contrastingEdge())
     }
 }
 
@@ -92,6 +100,60 @@ private extension Color {
         return self
         #endif
     }
+
+    /// Returns a gray stroke that meets `minRatio` (WCAG contrast) against this color, moving
+    /// toward black on a light color and toward white on a dark one, by the smallest amount that
+    /// reaches the ratio. Backed by a dynamic color that re-reads this color per appearance, so a
+    /// dynamic surface gets an edge that stays visible in light and dark. Returns this color
+    /// unchanged where the platform color types are unavailable.
+    func contrastingEdge(minRatio: Double = 3.2) -> Color {
+        #if canImport(UIKit)
+        return Color(uiColor: UIColor { traits in
+            UIColor(self).resolvedColor(with: traits).edgeReaching(minRatio)
+        })
+        #elseif canImport(AppKit)
+        return Color(nsColor: NSColor(name: nil) { appearance in
+            var result = NSColor(self)
+            appearance.performAsCurrentDrawingAppearance {
+                if let rgb = NSColor(self).usingColorSpace(.deviceRGB) {
+                    result = rgb.edgeReaching(minRatio)
+                }
+            }
+            return result
+        })
+        #else
+        return self
+        #endif
+    }
+}
+
+/// The WCAG relative luminance of an sRGB component triple, each in `0...1`.
+private func wcagLuminance(_ r: CGFloat, _ g: CGFloat, _ b: CGFloat) -> CGFloat {
+    func lin(_ c: CGFloat) -> CGFloat { c <= 0.03928 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4) }
+    return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
+}
+
+/// The WCAG contrast ratio between two relative luminances.
+private func wcagContrast(_ a: CGFloat, _ b: CGFloat) -> CGFloat {
+    (max(a, b) + 0.05) / (min(a, b) + 0.05)
+}
+
+/// The sRGB triple on the line from `surface` to `target` whose contrast with `surface` first
+/// reaches `ratio`, found by bisection. Monotonic, so the result is the smallest such blend.
+private func edgeBlend(surface: (CGFloat, CGFloat, CGFloat), target: CGFloat, ratio: Double)
+    -> (CGFloat, CGFloat, CGFloat) {
+    let ls = wcagLuminance(surface.0, surface.1, surface.2)
+    var lo: CGFloat = 0, hi: CGFloat = 1
+    for _ in 0..<24 {
+        let t = (lo + hi) / 2
+        let r = surface.0 + (target - surface.0) * t
+        let g = surface.1 + (target - surface.1) * t
+        let b = surface.2 + (target - surface.2) * t
+        if wcagContrast(ls, wcagLuminance(r, g, b)) >= CGFloat(ratio) { hi = t } else { lo = t }
+    }
+    return (surface.0 + (target - surface.0) * hi,
+            surface.1 + (target - surface.1) * hi,
+            surface.2 + (target - surface.2) * hi)
 }
 
 #if canImport(UIKit)
@@ -102,6 +164,16 @@ private extension UIColor {
         return UIColor(hue: hue, saturation: saturation,
                        brightness: min(max(brightness + CGFloat(delta), 0), 1), alpha: alpha)
     }
+
+    /// A gray at `ratio` contrast with this color, darker on a light color and lighter on a dark one.
+    func edgeReaching(_ ratio: Double) -> UIColor {
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        guard getRed(&r, green: &g, blue: &b, alpha: &a) else { return self }
+        // Darken toward black when black alone clears the ratio, otherwise lighten toward white.
+        let target: CGFloat = wcagContrast(wcagLuminance(r, g, b), 0) >= CGFloat(ratio) ? 0 : 1
+        let e = edgeBlend(surface: (r, g, b), target: target, ratio: ratio)
+        return UIColor(red: e.0, green: e.1, blue: e.2, alpha: a)
+    }
 }
 #elseif canImport(AppKit)
 private extension NSColor {
@@ -110,6 +182,14 @@ private extension NSColor {
         getHue(&hue, saturation: &saturation, brightness: &brightness, alpha: &alpha)
         return NSColor(hue: hue, saturation: saturation,
                        brightness: min(max(brightness + CGFloat(delta), 0), 1), alpha: alpha)
+    }
+
+    /// A gray at `ratio` contrast with this color, darker on a light color and lighter on a dark one.
+    func edgeReaching(_ ratio: Double) -> NSColor {
+        let r = redComponent, g = greenComponent, b = blueComponent
+        let target: CGFloat = wcagContrast(wcagLuminance(r, g, b), 0) >= CGFloat(ratio) ? 0 : 1
+        let e = edgeBlend(surface: (r, g, b), target: target, ratio: ratio)
+        return NSColor(deviceRed: e.0, green: e.1, blue: e.2, alpha: alphaComponent)
     }
 }
 #endif

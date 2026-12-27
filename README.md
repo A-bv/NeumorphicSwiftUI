@@ -56,6 +56,12 @@ ContentView()
         metrics: NeumorphicMetrics(cornerRadius: 20, shadowRadius: 16, depth: 16))
 ```
 
+The outline of a pressed button, or of a toggle that is on, uses your app's accent color. To choose another one:
+```swift
+ContentView()
+    .neumorphicTheme(NeumorphicPalette(surface: .myGray, accent: .orange))
+```
+
 To make a shape look carved in (iOS 16 / macOS 13 and later):
 
 ```swift

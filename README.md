@@ -74,8 +74,7 @@ See the button, toggle, and raised shadow in code: [`Examples/DemoApp`](Examples
 
 **Grade: 1/3.** Some checks done, no full WCAG 2.1 AA review.
 
-- **Works:** VoiceOver announces the toggle as a switch, and labels follow the user's chosen text size.
-- **Up to your app:** the edges are faint, so pick an accent color that stands out from your background.
+**To reach 2/3:** check every criterion on screen, starting with the faint edges of the controls.
 
 ## Architecture
 

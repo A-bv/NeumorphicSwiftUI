@@ -183,6 +183,22 @@ struct NeumorphicSwiftUITests {
         // The disabled surface renders at half opacity, so it blends toward the background.
         #expect(disabled < enabled * 0.8)
     }
+
+    @available(macOS 13.0, iOS 16.0, *)
+    @Test func theToggleStyleLooksDifferentOnAndOff() throws {
+        let surface = Color(white: 0.85)
+        func toggle(_ on: Bool) -> some View {
+            Toggle("Dark", isOn: .constant(on))
+                .toggleStyle(NeumorphicToggleStyle())
+                .labelsHidden()
+                .padding(30)
+                .background(surface)
+                .neumorphicTheme(NeumorphicPalette(surface: surface))
+        }
+        let on = try #require(render(toggle(true)))
+        let off = try #require(render(toggle(false)))
+        #expect(on.differs(from: off) > 150)
+    }
 }
 
 /// A rendered bitmap of a view, with helpers to measure it. Build one with `render(_:)`.
@@ -235,6 +251,19 @@ private struct RenderedImage {
             }
         }
         return total
+    }
+
+    /// Number of pixels whose luminance differs from the matching pixel of `other` by more
+    /// than `threshold`. Both renders must be the same size.
+    func differs(from other: RenderedImage, threshold: Double = 16) -> Int {
+        guard width == other.width, height == other.height else { return max(width * height, other.width * other.height) }
+        var differing = 0
+        for y in 0..<height {
+            for x in 0..<width where abs(luminance(x: x, y: y) - other.luminance(x: x, y: y)) > threshold {
+                differing += 1
+            }
+        }
+        return differing
     }
 }
 

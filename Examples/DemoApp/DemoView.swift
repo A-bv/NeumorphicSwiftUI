@@ -1,5 +1,10 @@
 import SwiftUI
 import NeumorphicSwiftUI
+#if canImport(UIKit)
+import UIKit
+#elseif canImport(AppKit)
+import AppKit
+#endif
 
 // A one-screen tour of the button, toggle, and raised shadow. It injects one palette, then
 // shows each of these once, each in its own small struct so you can see exactly how it is used.
@@ -8,8 +13,25 @@ import NeumorphicSwiftUI
 // To run it, add NeumorphicSwiftUI to an iOS app via Swift Package Manager, drop this
 // file in, and use `DemoView()` as the app's root view.
 struct DemoView: View {
-    // One surface color builds the whole palette.
-    private let surface = Color(red: 0.878, green: 0.898, blue: 0.925)
+    // One surface color builds the whole palette. It is a dynamic color, light in light mode
+    // and dark in dark mode, so the palette follows the system appearance on its own.
+    private let surface: Color = {
+        #if canImport(UIKit)
+        return Color(uiColor: UIColor { traits in
+            traits.userInterfaceStyle == .dark
+                ? UIColor(red: 0.17, green: 0.18, blue: 0.21, alpha: 1)
+                : UIColor(red: 0.878, green: 0.898, blue: 0.925, alpha: 1)
+        })
+        #elseif canImport(AppKit)
+        return Color(nsColor: NSColor(name: nil) { appearance in
+            appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+                ? NSColor(red: 0.17, green: 0.18, blue: 0.21, alpha: 1)
+                : NSColor(red: 0.878, green: 0.898, blue: 0.925, alpha: 1)
+        })
+        #else
+        return Color(red: 0.878, green: 0.898, blue: 0.925)
+        #endif
+    }()
 
     var body: some View {
         VStack(spacing: 44) {

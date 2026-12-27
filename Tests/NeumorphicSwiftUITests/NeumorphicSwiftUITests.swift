@@ -211,6 +211,25 @@ struct NeumorphicSwiftUITests {
         let off = try #require(render(toggle(false)))
         #expect(on.differs(from: off) > 150)
     }
+
+    @available(macOS 13.0, iOS 16.0, *)
+    @Test(arguments: [NeumorphicMetrics(cornerRadius: 40), NeumorphicMetrics(strokeWidth: 12)])
+    func customMetricsReachTheDrawing(custom: NeumorphicMetrics) throws {
+        // An on toggle shows its accent outline, so a custom corner radius or a custom stroke
+        // width each changes the drawing; the render must differ from the default metrics.
+        let surface = Color(white: 0.85)
+        func toggle(_ metrics: NeumorphicMetrics) -> some View {
+            Toggle("Dark", isOn: .constant(true))
+                .toggleStyle(NeumorphicToggleStyle())
+                .labelsHidden()
+                .padding(30)
+                .background(surface)
+                .neumorphicTheme(NeumorphicPalette(surface: surface), metrics: metrics)
+        }
+        let standard = try #require(render(toggle(NeumorphicMetrics())))
+        let changed = try #require(render(toggle(custom)))
+        #expect(standard.differs(from: changed) > 150)
+    }
 }
 
 /// A rendered bitmap of a view, with helpers to measure it. Build one with `render(_:)`.

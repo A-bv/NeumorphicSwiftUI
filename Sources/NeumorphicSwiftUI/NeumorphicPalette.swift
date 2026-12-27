@@ -25,7 +25,9 @@ public struct NeumorphicPalette: Sendable {
     public let baseStroke: Color
     /// Your surface color: the stroke drawn around a button or toggle at rest so the edge
     /// blends in, and the fill of a ``SwiftUICore/View/neumorphicInnerShadow(in:depth:radius:)``
-    /// well. Defaults to `.clear`; ``init(surface:accent:)`` sets it to the surface.
+    /// well. Defaults to `.clear`; ``init(surface:accent:)`` sets it to the surface, pulled just
+    /// inside the brightness limits at the extremes so both shadows show. Use this as the backdrop
+    /// behind the controls for an exact match when the surface is near white, black, or fully vivid.
     public let background: Color
     /// The stroke drawn around a control at rest only when the system Increase Contrast setting
     /// is on, so its edge stays visible there. ``init(surface:accent:)`` derives it to meet a
@@ -63,15 +65,20 @@ public struct NeumorphicPalette: Sendable {
     ///   - surface: The control's base color, ideally matching the background it sits on.
     ///   - accent: The color outlining a pressed control. Defaults to the app accent.
     public init(surface: Color, accent: Color = .accentColor) {
+        // Pull a near-white, near-black or fully vivid surface just inside the brightness limits
+        // so a lighter and a darker shade both still show and the raised look keeps both of its
+        // shadows. The limits sit near the ends, so an ordinary light or dark surface is inside
+        // them and left unchanged; only the last stretch toward pure white or black is nudged.
+        let anchor = surface.clampingBrightness(to: 0.08 ... 0.92)
         self.init(
-            gradientStart: surface.brightened(by: 0.07),
-            gradientEnd: surface.brightened(by: -0.07),
-            lowerShadow: surface.brightened(by: -0.12),
-            upperShadow: surface.brightened(by: 0.12),
+            gradientStart: anchor.brightened(by: 0.07),
+            gradientEnd: anchor.brightened(by: -0.07),
+            lowerShadow: anchor.brightened(by: -0.12),
+            upperShadow: anchor.brightened(by: 0.12),
             highlightStroke: accent,
-            baseStroke: surface.brightened(by: -0.07),
-            background: surface,
-            contrastEdge: surface.contrastingEdge())
+            baseStroke: anchor.brightened(by: -0.07),
+            background: anchor,
+            contrastEdge: anchor.contrastingEdge())
     }
 }
 
@@ -117,6 +124,30 @@ private extension Color {
             appearance.performAsCurrentDrawingAppearance {
                 if let rgb = NSColor(self).usingColorSpace(.deviceRGB) {
                     result = rgb.edgeReaching(minRatio)
+                }
+            }
+            return result
+        })
+        #else
+        return self
+        #endif
+    }
+
+    /// Returns this color with its brightness pulled into `range`, keeping hue, saturation, and
+    /// opacity. A color already inside the range is unchanged. Backed by a dynamic color that
+    /// re-reads this color per appearance, so a dynamic surface stays dynamic. Returns this color
+    /// unchanged where the platform color types are unavailable.
+    func clampingBrightness(to range: ClosedRange<Double>) -> Color {
+        #if canImport(UIKit)
+        return Color(uiColor: UIColor { traits in
+            UIColor(self).resolvedColor(with: traits).clampingBrightness(to: range)
+        })
+        #elseif canImport(AppKit)
+        return Color(nsColor: NSColor(name: nil) { appearance in
+            var result = NSColor(self)
+            appearance.performAsCurrentDrawingAppearance {
+                if let rgb = NSColor(self).usingColorSpace(.deviceRGB) {
+                    result = rgb.clampingBrightness(to: range)
                 }
             }
             return result
@@ -174,6 +205,15 @@ private extension UIColor {
         let e = edgeBlend(surface: (r, g, b), target: target, ratio: ratio)
         return UIColor(red: e.0, green: e.1, blue: e.2, alpha: a)
     }
+
+    /// This color with its HSB brightness pulled into `range`, keeping hue, saturation, and opacity.
+    func clampingBrightness(to range: ClosedRange<Double>) -> UIColor {
+        var h: CGFloat = 0, s: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        guard getHue(&h, saturation: &s, brightness: &b, alpha: &a) else { return self }
+        return UIColor(hue: h, saturation: s,
+                       brightness: min(max(b, CGFloat(range.lowerBound)), CGFloat(range.upperBound)),
+                       alpha: a)
+    }
 }
 #elseif canImport(AppKit)
 private extension NSColor {
@@ -190,6 +230,15 @@ private extension NSColor {
         let target: CGFloat = wcagContrast(wcagLuminance(r, g, b), 0) >= CGFloat(ratio) ? 0 : 1
         let e = edgeBlend(surface: (r, g, b), target: target, ratio: ratio)
         return NSColor(deviceRed: e.0, green: e.1, blue: e.2, alpha: alphaComponent)
+    }
+
+    /// This color with its HSB brightness pulled into `range`, keeping hue, saturation, and opacity.
+    func clampingBrightness(to range: ClosedRange<Double>) -> NSColor {
+        var h: CGFloat = 0, s: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        getHue(&h, saturation: &s, brightness: &b, alpha: &a)
+        return NSColor(hue: h, saturation: s,
+                       brightness: min(max(b, CGFloat(range.lowerBound)), CGFloat(range.upperBound)),
+                       alpha: a)
     }
 }
 #endif

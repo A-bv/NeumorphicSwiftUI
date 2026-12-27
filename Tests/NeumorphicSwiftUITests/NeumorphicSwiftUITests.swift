@@ -37,7 +37,6 @@ struct NeumorphicSwiftUITests {
     @Test func surfaceInitDerivesDistinctShadesFromOneColor() {
         let surface = Color(white: 0.9)
         let palette = NeumorphicPalette(surface: surface)
-        #expect(palette.background == surface)
         #expect(palette.highlightStroke == .accentColor)
         #if canImport(AppKit)
         // gradientStart is the lighter shade and gradientEnd the darker one. Comparing the two
@@ -45,6 +44,8 @@ struct NeumorphicSwiftUITests {
         // are dynamic colors that never compare equal; resolve each and check the brightness order
         // instead, so the test fails if both shades are derived with the same brightness shift.
         for appearance in [NSAppearance(named: .aqua)!, NSAppearance(named: .darkAqua)!] {
+            // This surface is inside the brightness limits, so background keeps its brightness.
+            #expect(abs(resolvedBrightness(of: palette.background, in: appearance) - 0.9) < 0.01)
             #expect(resolvedRedComponent(of: palette.gradientStart, in: appearance)
                 > resolvedRedComponent(of: palette.gradientEnd, in: appearance))
         }
@@ -78,6 +79,21 @@ struct NeumorphicSwiftUITests {
             let palette = NeumorphicPalette(surface: surface)
             for appearance in [NSAppearance(named: .aqua)!, NSAppearance(named: .darkAqua)!] {
                 #expect(resolvedContrast(palette.contrastEdge, palette.background, in: appearance) >= 3.0)
+            }
+        }
+    }
+
+    @available(macOS 12.0, *)
+    @Test func extremeSurfacesKeepBothRaisedShadows() {
+        // A white, black or vivid surface used to collapse one shadow onto the surface, losing half
+        // the raised look. Each derived shadow must now sit a clear step above and below the surface.
+        let surfaces: [Color] = [Color(white: 1.0), Color(white: 0.0), Color(red: 0, green: 0.45, blue: 1.0)]
+        for surface in surfaces {
+            let palette = NeumorphicPalette(surface: surface)
+            for appearance in [NSAppearance(named: .aqua)!, NSAppearance(named: .darkAqua)!] {
+                let base = resolvedBrightness(of: palette.background, in: appearance)
+                #expect(resolvedBrightness(of: palette.upperShadow, in: appearance) - base >= 0.06)
+                #expect(base - resolvedBrightness(of: palette.lowerShadow, in: appearance) >= 0.06)
             }
         }
     }
@@ -353,5 +369,19 @@ private func resolvedContrast(_ a: Color, _ b: Color, in appearance: NSAppearanc
     let la = resolvedLuminance(of: a, in: appearance)
     let lb = resolvedLuminance(of: b, in: appearance)
     return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
+}
+
+/// The HSB brightness (0-1) of a color resolved for a specific appearance.
+@MainActor
+private func resolvedBrightness(of color: Color, in appearance: NSAppearance) -> Double {
+    var value = 0.0
+    appearance.performAsCurrentDrawingAppearance {
+        if let rgb = NSColor(color).usingColorSpace(.deviceRGB) {
+            var brightness: CGFloat = 0, h: CGFloat = 0, s: CGFloat = 0, a: CGFloat = 0
+            rgb.getHue(&h, saturation: &s, brightness: &brightness, alpha: &a)
+            value = Double(brightness)
+        }
+    }
+    return value
 }
 #endif

@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Git tags exist from 3.2.0 onward; the earlier versions are recorded here for history but
 were not tagged.
 
+## 3.7.1 - 2026-12-28
+
+### Fixed
+- A palette derived from one surface color draws its pressed and on outline from `baseStroke`
+  again. 3.7.0 stopped using that public color, so an app that set its own outline color saw no
+  effect; the derived value still meets 3:1 against the surface, and a custom one is drawn as is.
+
 ## 3.7.0 - 2026-12-28
 
 ### Added

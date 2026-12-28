@@ -7,11 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Git tags exist from 3.2.0 onward; the earlier versions are recorded here for history but
 were not tagged.
 
-## Unreleased
+## 3.7.0 - 2026-12-28
 
 ### Added
 - Controls take a stroke that meets 3:1 against the surface when the system Increase Contrast
   setting is on, so their edge stays visible there. The look is unchanged when it is off.
+
+### Changed
+- A palette built from a near white, black or fully vivid surface now pulls that surface just
+  inside the brightness limits so the raised look keeps both shadows; an ordinary surface is
+  unchanged. Use the palette's `background` behind the controls to match it.
+- The pressed and on outline fades to a stroke that meets 3:1 against the surface instead of
+  sinking into it, so that state stays legible.
 
 ## 3.6.0 - 2026-12-27
 

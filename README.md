@@ -74,9 +74,9 @@ See the button, the toggle and the raised shadow in [`Examples/DemoApp`](Example
 
 ## Accessibility
 
-**Grade: 2/3.** Every WCAG 2.1 AA criterion reviewed on December 27, 2026, one still open.
+**Grade: 2/3.** Every WCAG 2.1 AA criterion reviewed on December 28, 2026, with no known problem left.
 
-**To reach 3/3:** make the demo's blue icon and the outline of a toggle that is on easier to see, then listen to it with VoiceOver.
+**To reach 3/3:** listen to it with VoiceOver.
 
 ## Architecture
 

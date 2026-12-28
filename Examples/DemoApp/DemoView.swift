@@ -54,7 +54,9 @@ struct ButtonExample: View {
         } label: {
             Image(systemName: "paperplane.fill")
                 .font(.title)
-                .foregroundStyle(.blue)
+                // A deeper blue than the system one, so the icon keeps 3:1 contrast across the
+                // surface gradient (WCAG 1.4.11) while still reading as blue.
+                .foregroundStyle(Color(red: 0, green: 0.29, blue: 0.6))
         }
         .buttonStyle(NeumorphicButtonStyle())
         .accessibilityLabel("Send")

@@ -39,7 +39,7 @@ import NeumorphicSwiftUI
 ContentView()
     .neumorphicTheme(NeumorphicPalette(surface: .myGray))
 ```
-- **Background:** give your view the same color, so the controls blend in.
+- **Background:** give your view the palette's `background` color, so the controls blend in. It's your color, slightly adjusted when it is close to white or black, or very vivid.
 - **Dark mode:** use a color with a light and a dark variant, and the whole look follows.
 
 Then style anything inside it:

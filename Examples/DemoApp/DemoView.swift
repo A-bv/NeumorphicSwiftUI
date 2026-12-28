@@ -6,6 +6,27 @@ import UIKit
 import AppKit
 #endif
 
+// A dynamic blue: deep in light mode and bright in dark mode, so it keeps 3:1 contrast against
+// the surface (WCAG 1.4.11) in both appearances. The demo tints the send icon with it and also
+// passes it as the palette accent, so the pressed and on outline meets 3:1 too, not only the icon.
+let demoAccent: Color = {
+    #if canImport(UIKit)
+    return Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 0.40, green: 0.70, blue: 1.0, alpha: 1)
+            : UIColor(red: 0.0, green: 0.29, blue: 0.60, alpha: 1)
+    })
+    #elseif canImport(AppKit)
+    return Color(nsColor: NSColor(name: nil) { appearance in
+        appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+            ? NSColor(red: 0.40, green: 0.70, blue: 1.0, alpha: 1)
+            : NSColor(red: 0.0, green: 0.29, blue: 0.60, alpha: 1)
+    })
+    #else
+    return Color(red: 0.0, green: 0.29, blue: 0.60)
+    #endif
+}()
+
 // A one-screen tour of the button, toggle, and raised shadow. It injects one palette, then
 // shows each of these once, each in its own small struct so you can see exactly how it is used.
 // The recessed well and custom metrics are not shown here; see the package README.
@@ -41,40 +62,20 @@ struct DemoView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(surface)
-        .neumorphicTheme(NeumorphicPalette(surface: surface))
+        .neumorphicTheme(NeumorphicPalette(surface: surface, accent: demoAccent))
     }
 }
 
 // A normal SwiftUI Button with the neumorphic style. It presses in while your finger is
 // down, then springs back. The label is yours, so tint the icon however you like.
 struct ButtonExample: View {
-    // A dynamic blue: deep in light mode and bright in dark mode, so the icon keeps 3:1 contrast
-    // across the surface gradient (WCAG 1.4.11) in both appearances while still reading as blue.
-    private let iconBlue: Color = {
-        #if canImport(UIKit)
-        return Color(uiColor: UIColor { traits in
-            traits.userInterfaceStyle == .dark
-                ? UIColor(red: 0.40, green: 0.70, blue: 1.0, alpha: 1)
-                : UIColor(red: 0.0, green: 0.29, blue: 0.60, alpha: 1)
-        })
-        #elseif canImport(AppKit)
-        return Color(nsColor: NSColor(name: nil) { appearance in
-            appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
-                ? NSColor(red: 0.40, green: 0.70, blue: 1.0, alpha: 1)
-                : NSColor(red: 0.0, green: 0.29, blue: 0.60, alpha: 1)
-        })
-        #else
-        return Color(red: 0.0, green: 0.29, blue: 0.60)
-        #endif
-    }()
-
     var body: some View {
         Button {
             // Put your action here.
         } label: {
             Image(systemName: "paperplane.fill")
                 .font(.title)
-                .foregroundStyle(iconBlue)
+                .foregroundStyle(demoAccent)
         }
         .buttonStyle(NeumorphicButtonStyle())
         .accessibilityLabel("Send")

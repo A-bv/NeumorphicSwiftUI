@@ -21,7 +21,9 @@ public struct NeumorphicPalette: Sendable {
     public let upperShadow: Color
     /// One end of the stroke drawn around a pressed button or toggle.
     public let highlightStroke: Color
-    /// The other end of that pressed stroke.
+    /// The other end of that pressed stroke, opposite ``highlightStroke``. ``init(surface:accent:)``
+    /// derives it to meet 3:1 against the surface so the outline stays visible instead of sinking
+    /// in; a value you set yourself is drawn as is.
     public let baseStroke: Color
     /// Your surface color: the stroke drawn around a button or toggle at rest so the edge
     /// blends in, and the fill of a ``SwiftUICore/View/neumorphicInnerShadow(in:depth:radius:)``
@@ -70,15 +72,19 @@ public struct NeumorphicPalette: Sendable {
         // shadows. The limits sit near the ends, so an ordinary light or dark surface is inside
         // them and left unchanged; only the last stretch toward pure white or black is nudged.
         let anchor = surface.clampingBrightness(to: 0.08 ... 0.92)
+        // The pressed outline fades to baseStroke, so derive it as the same safe edge that meets
+        // 3:1 against the surface. The far end of the outline then stays visible instead of sinking
+        // in, and an app that sets baseStroke itself still gets exactly its own color.
+        let edge = anchor.contrastingEdge()
         self.init(
             gradientStart: anchor.brightened(by: 0.07),
             gradientEnd: anchor.brightened(by: -0.07),
             lowerShadow: anchor.brightened(by: -0.12),
             upperShadow: anchor.brightened(by: 0.12),
             highlightStroke: accent,
-            baseStroke: anchor.brightened(by: -0.07),
+            baseStroke: edge,
             background: anchor,
-            contrastEdge: anchor.contrastingEdge())
+            contrastEdge: edge)
     }
 }
 

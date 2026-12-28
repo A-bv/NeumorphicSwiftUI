@@ -57,6 +57,13 @@ struct NeumorphicSwiftUITests {
         #expect(palette.highlightStroke == .red)
     }
 
+    @Test func aCustomBaseStrokeIsKept() {
+        // Deriving baseStroke happens only in init(surface:). A color set through the memberwise
+        // initializer must reach the drawing unchanged, so an app keeps control of its outline.
+        let palette = NeumorphicPalette(baseStroke: .red)
+        #expect(palette.baseStroke == .red)
+    }
+
 #if canImport(AppKit)
     @available(macOS 12.0, *)
     @Test func aPaletteFromADynamicSurfaceKeepsItsShadesDynamic() {
@@ -79,6 +86,18 @@ struct NeumorphicSwiftUITests {
             let palette = NeumorphicPalette(surface: surface)
             for appearance in [NSAppearance(named: .aqua)!, NSAppearance(named: .darkAqua)!] {
                 #expect(resolvedContrast(palette.contrastEdge, palette.background, in: appearance) >= 3.0)
+            }
+        }
+    }
+
+    @Test func theDerivedPressedOutlineMeetsThreeToOneOnLightDarkAndVividSurfaces() {
+        // The pressed and on outline fades to baseStroke, so a palette derived from one surface
+        // must give a baseStroke that clears 3:1 against the surface, on light, dark and vivid.
+        let surfaces: [Color] = [Color(white: 0.90), Color(white: 0.15), Color(red: 0, green: 0.45, blue: 1.0)]
+        for surface in surfaces {
+            let palette = NeumorphicPalette(surface: surface)
+            for appearance in [NSAppearance(named: .aqua)!, NSAppearance(named: .darkAqua)!] {
+                #expect(resolvedContrast(palette.baseStroke, palette.background, in: appearance) >= 3.0)
             }
         }
     }

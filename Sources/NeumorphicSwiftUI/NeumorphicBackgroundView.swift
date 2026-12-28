@@ -34,13 +34,12 @@ struct NeumorphicBackgroundView<S: Shape>: View {
     }
 
     /// The stroke is a gradient when pressed and a solid `background` otherwise, so
-    /// the two static styles are erased to a single type. The pressed and on outline fades from
-    /// the accent to `contrastEdge`, which meets 3:1 against the surface, so the far end stays
-    /// visible instead of sinking into the surface. With Increase Contrast on, the resting control
-    /// takes `contrastEdge` too, so its edge is visible there, not only its soft shadow.
+    /// the two static styles are erased to a single type. With Increase Contrast on, the
+    /// resting control takes `contrastEdge`, a stroke that meets 3:1 against the surface, so
+    /// its edge is visible there, not only its soft shadow.
     private var strokeStyle: AnyShapeStyle {
         if isHighlighted {
-            return AnyShapeStyle(gradient(palette.highlightStroke, palette.contrastEdge))
+            return AnyShapeStyle(gradient(palette.highlightStroke, palette.baseStroke))
         }
         return contrast == .increased
             ? AnyShapeStyle(palette.contrastEdge)

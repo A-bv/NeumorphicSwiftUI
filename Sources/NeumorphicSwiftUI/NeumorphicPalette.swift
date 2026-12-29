@@ -89,78 +89,94 @@ public struct NeumorphicPalette: Sendable {
 }
 
 private extension Color {
-    /// Returns this color with its brightness moved by `delta` (clamped to `0...1`), keeping
-    /// hue, saturation, and opacity. It is backed by a dynamic color that re-reads the base for
-    /// the current light or dark appearance, so deriving the shades from a dynamic surface color
-    /// gives shades that follow light and dark too. Returns the color unchanged where the
-    /// platform color types are unavailable.
-    func brightened(by delta: Double) -> Color {
+    /// Re-reads this color for the current light or dark appearance, transforms its HSB
+    /// components, and wraps the result back into a dynamic color, so deriving a shade from a
+    /// dynamic surface gives a shade that follows light and dark too. Both brightness helpers
+    /// below share this one platform bridge. Returns the color unchanged where the platform color
+    /// types are unavailable or its components cannot be read.
+    func mappingHSBA(
+        _ transform: @escaping @Sendable (_ h: CGFloat, _ s: CGFloat, _ b: CGFloat, _ a: CGFloat)
+            -> (CGFloat, CGFloat, CGFloat, CGFloat)
+    ) -> Color {
         #if canImport(UIKit)
         return Color(uiColor: UIColor { traits in
-            UIColor(self).resolvedColor(with: traits).byBrightness(delta)
+            let resolved = UIColor(self).resolvedColor(with: traits)
+            var h: CGFloat = 0, s: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+            guard resolved.getHue(&h, saturation: &s, brightness: &b, alpha: &a) else { return resolved }
+            let o = transform(h, s, b, a)
+            return UIColor(hue: o.0, saturation: o.1, brightness: o.2, alpha: o.3)
         })
         #elseif canImport(AppKit)
         return Color(nsColor: NSColor(name: nil) { appearance in
             var result = NSColor(self)
             appearance.performAsCurrentDrawingAppearance {
-                if let rgb = NSColor(self).usingColorSpace(.deviceRGB) {
-                    result = rgb.byBrightness(delta)
-                }
+                guard let rgb = NSColor(self).usingColorSpace(.deviceRGB) else { return }
+                var h: CGFloat = 0, s: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+                rgb.getHue(&h, saturation: &s, brightness: &b, alpha: &a)
+                let o = transform(h, s, b, a)
+                result = NSColor(hue: o.0, saturation: o.1, brightness: o.2, alpha: o.3)
             }
             return result
         })
         #else
         return self
         #endif
+    }
+
+    /// Re-reads this color for the current appearance, transforms its sRGB components, and wraps
+    /// the result back into a dynamic color. Returns the color unchanged where the platform color
+    /// types are unavailable or its components cannot be read.
+    func mappingRGBA(
+        _ transform: @escaping @Sendable (_ r: CGFloat, _ g: CGFloat, _ b: CGFloat, _ a: CGFloat)
+            -> (CGFloat, CGFloat, CGFloat, CGFloat)
+    ) -> Color {
+        #if canImport(UIKit)
+        return Color(uiColor: UIColor { traits in
+            let resolved = UIColor(self).resolvedColor(with: traits)
+            var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+            guard resolved.getRed(&r, green: &g, blue: &b, alpha: &a) else { return resolved }
+            let o = transform(r, g, b, a)
+            return UIColor(red: o.0, green: o.1, blue: o.2, alpha: o.3)
+        })
+        #elseif canImport(AppKit)
+        return Color(nsColor: NSColor(name: nil) { appearance in
+            var result = NSColor(self)
+            appearance.performAsCurrentDrawingAppearance {
+                guard let rgb = NSColor(self).usingColorSpace(.deviceRGB) else { return }
+                let o = transform(rgb.redComponent, rgb.greenComponent, rgb.blueComponent, rgb.alphaComponent)
+                result = NSColor(deviceRed: o.0, green: o.1, blue: o.2, alpha: o.3)
+            }
+            return result
+        })
+        #else
+        return self
+        #endif
+    }
+
+    /// Returns this color with its brightness moved by `delta` (clamped to `0...1`), keeping
+    /// hue, saturation, and opacity.
+    func brightened(by delta: Double) -> Color {
+        mappingHSBA { h, s, b, a in (h, s, min(max(b + CGFloat(delta), 0), 1), a) }
     }
 
     /// Returns a gray stroke that meets `minRatio` (WCAG contrast) against this color, moving
     /// toward black on a light color and toward white on a dark one, by the smallest amount that
-    /// reaches the ratio. Backed by a dynamic color that re-reads this color per appearance, so a
-    /// dynamic surface gets an edge that stays visible in light and dark. Returns this color
-    /// unchanged where the platform color types are unavailable.
+    /// reaches the ratio.
     func contrastingEdge(minRatio: Double = 3.2) -> Color {
-        #if canImport(UIKit)
-        return Color(uiColor: UIColor { traits in
-            UIColor(self).resolvedColor(with: traits).edgeReaching(minRatio)
-        })
-        #elseif canImport(AppKit)
-        return Color(nsColor: NSColor(name: nil) { appearance in
-            var result = NSColor(self)
-            appearance.performAsCurrentDrawingAppearance {
-                if let rgb = NSColor(self).usingColorSpace(.deviceRGB) {
-                    result = rgb.edgeReaching(minRatio)
-                }
-            }
-            return result
-        })
-        #else
-        return self
-        #endif
+        mappingRGBA { r, g, b, a in
+            // Darken toward black when black alone clears the ratio, otherwise lighten toward white.
+            let target: CGFloat = wcagContrast(wcagLuminance(r, g, b), 0) >= CGFloat(minRatio) ? 0 : 1
+            let e = edgeBlend(surface: (r, g, b), target: target, ratio: minRatio)
+            return (e.0, e.1, e.2, a)
+        }
     }
 
     /// Returns this color with its brightness pulled into `range`, keeping hue, saturation, and
-    /// opacity. A color already inside the range is unchanged. Backed by a dynamic color that
-    /// re-reads this color per appearance, so a dynamic surface stays dynamic. Returns this color
-    /// unchanged where the platform color types are unavailable.
+    /// opacity. A color already inside the range is unchanged.
     func clampingBrightness(to range: ClosedRange<Double>) -> Color {
-        #if canImport(UIKit)
-        return Color(uiColor: UIColor { traits in
-            UIColor(self).resolvedColor(with: traits).clampingBrightness(to: range)
-        })
-        #elseif canImport(AppKit)
-        return Color(nsColor: NSColor(name: nil) { appearance in
-            var result = NSColor(self)
-            appearance.performAsCurrentDrawingAppearance {
-                if let rgb = NSColor(self).usingColorSpace(.deviceRGB) {
-                    result = rgb.clampingBrightness(to: range)
-                }
-            }
-            return result
-        })
-        #else
-        return self
-        #endif
+        mappingHSBA { h, s, b, a in
+            (h, s, min(max(b, CGFloat(range.lowerBound)), CGFloat(range.upperBound)), a)
+        }
     }
 }
 
@@ -192,59 +208,3 @@ private func edgeBlend(surface: (CGFloat, CGFloat, CGFloat), target: CGFloat, ra
             surface.1 + (target - surface.1) * hi,
             surface.2 + (target - surface.2) * hi)
 }
-
-#if canImport(UIKit)
-private extension UIColor {
-    func byBrightness(_ delta: Double) -> UIColor {
-        var hue: CGFloat = 0, saturation: CGFloat = 0, brightness: CGFloat = 0, alpha: CGFloat = 0
-        guard getHue(&hue, saturation: &saturation, brightness: &brightness, alpha: &alpha) else { return self }
-        return UIColor(hue: hue, saturation: saturation,
-                       brightness: min(max(brightness + CGFloat(delta), 0), 1), alpha: alpha)
-    }
-
-    /// A gray at `ratio` contrast with this color, darker on a light color and lighter on a dark one.
-    func edgeReaching(_ ratio: Double) -> UIColor {
-        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
-        guard getRed(&r, green: &g, blue: &b, alpha: &a) else { return self }
-        // Darken toward black when black alone clears the ratio, otherwise lighten toward white.
-        let target: CGFloat = wcagContrast(wcagLuminance(r, g, b), 0) >= CGFloat(ratio) ? 0 : 1
-        let e = edgeBlend(surface: (r, g, b), target: target, ratio: ratio)
-        return UIColor(red: e.0, green: e.1, blue: e.2, alpha: a)
-    }
-
-    /// This color with its HSB brightness pulled into `range`, keeping hue, saturation, and opacity.
-    func clampingBrightness(to range: ClosedRange<Double>) -> UIColor {
-        var h: CGFloat = 0, s: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
-        guard getHue(&h, saturation: &s, brightness: &b, alpha: &a) else { return self }
-        return UIColor(hue: h, saturation: s,
-                       brightness: min(max(b, CGFloat(range.lowerBound)), CGFloat(range.upperBound)),
-                       alpha: a)
-    }
-}
-#elseif canImport(AppKit)
-private extension NSColor {
-    func byBrightness(_ delta: Double) -> NSColor {
-        var hue: CGFloat = 0, saturation: CGFloat = 0, brightness: CGFloat = 0, alpha: CGFloat = 0
-        getHue(&hue, saturation: &saturation, brightness: &brightness, alpha: &alpha)
-        return NSColor(hue: hue, saturation: saturation,
-                       brightness: min(max(brightness + CGFloat(delta), 0), 1), alpha: alpha)
-    }
-
-    /// A gray at `ratio` contrast with this color, darker on a light color and lighter on a dark one.
-    func edgeReaching(_ ratio: Double) -> NSColor {
-        let r = redComponent, g = greenComponent, b = blueComponent
-        let target: CGFloat = wcagContrast(wcagLuminance(r, g, b), 0) >= CGFloat(ratio) ? 0 : 1
-        let e = edgeBlend(surface: (r, g, b), target: target, ratio: ratio)
-        return NSColor(deviceRed: e.0, green: e.1, blue: e.2, alpha: alphaComponent)
-    }
-
-    /// This color with its HSB brightness pulled into `range`, keeping hue, saturation, and opacity.
-    func clampingBrightness(to range: ClosedRange<Double>) -> NSColor {
-        var h: CGFloat = 0, s: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
-        getHue(&h, saturation: &s, brightness: &b, alpha: &a)
-        return NSColor(hue: h, saturation: s,
-                       brightness: min(max(b, CGFloat(range.lowerBound)), CGFloat(range.upperBound)),
-                       alpha: a)
-    }
-}
-#endif

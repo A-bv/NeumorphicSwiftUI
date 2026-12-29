@@ -12,16 +12,10 @@ Pick one color, and the library works out the light and the shadows from it.
 
 <table>
   <tr>
-    <td width="50%"><img src="Docs/demo-blue.png" width="100%" alt="Slate-blue theme"></td>
-    <td width="50%"><img src="Docs/demo-pink.png" width="100%" alt="Blush theme"></td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="Docs/demo-teal.png" width="100%" alt="Mint theme"></td>
-    <td width="50%"><img src="Docs/demo-purple.png" width="100%" alt="Lilac theme"></td>
+    <td width="50%"><img src="Docs/demo-light.png" width="100%" alt="In light mode: a button with a paper plane, a toggle that is on, with a moon and a blue outline, a circle raised out of the background and a circle carved into it"></td>
+    <td width="50%"><img src="Docs/demo-dark.png" width="100%" alt="The same button, toggle and circles in dark mode"></td>
   </tr>
 </table>
-
-<sub>The same controls in light and dark, in four palettes.</sub>
 
 ## Install
 

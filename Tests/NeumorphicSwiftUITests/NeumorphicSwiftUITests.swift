@@ -173,6 +173,15 @@ struct NeumorphicSwiftUITests {
         #expect(shallow == (dark: 12, light: -3))
     }
 
+    @Test func lightShadowReachLeavesTheButtonAndToggleUnchanged() {
+        // The button and toggle cast their raised shadows through shadowOffsets(isHighlighted:),
+        // not raisedShadowOffsets, so lightShadowReach must never reach them. Even a full reach
+        // leaves both the raised and the pressed offset pairs exactly as the default does.
+        let even = NeumorphicMetrics(depth: 10, lightShadowReach: 1)
+        #expect(even.shadowOffsets(isHighlighted: false) == (near: -10, far: 10))
+        #expect(even.shadowOffsets(isHighlighted: true) == (near: 5, far: -5))
+    }
+
     @available(macOS 13.0, iOS 16.0, *)
     @Test func recessedWellDrawsSomethingUnderTheDefaultPalette() throws {
         // Checks only that the well renders non-background pixels under the default palette

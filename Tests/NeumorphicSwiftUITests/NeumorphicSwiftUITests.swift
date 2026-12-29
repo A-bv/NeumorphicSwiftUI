@@ -1,7 +1,9 @@
 import Testing
 import SwiftUI
 import CoreGraphics
-#if canImport(AppKit)
+#if canImport(UIKit)
+import UIKit
+#elseif canImport(AppKit)
 import AppKit
 #endif
 @testable import NeumorphicSwiftUI
@@ -38,12 +40,12 @@ struct NeumorphicSwiftUITests {
         let surface = Color(white: 0.9)
         let palette = NeumorphicPalette(surface: surface)
         #expect(palette.highlightStroke == .accentColor)
-        #if canImport(AppKit)
+        #if canImport(AppKit) || canImport(UIKit)
         // gradientStart is the lighter shade and gradientEnd the darker one. Comparing the two
         // Color values directly only proves they are different objects, because the derived shades
         // are dynamic colors that never compare equal; resolve each and check the brightness order
         // instead, so the test fails if both shades are derived with the same brightness shift.
-        for appearance in [NSAppearance(named: .aqua)!, NSAppearance(named: .darkAqua)!] {
+        for appearance in testAppearances {
             // This surface is inside the brightness limits, so background keeps its brightness.
             #expect(abs(resolvedBrightness(of: palette.background, in: appearance) - 0.9) < 0.01)
             #expect(resolvedRedComponent(of: palette.gradientStart, in: appearance)
@@ -64,17 +66,14 @@ struct NeumorphicSwiftUITests {
         #expect(palette.baseStroke == .red)
     }
 
-#if canImport(AppKit)
+#if canImport(AppKit) || canImport(UIKit)
     @available(macOS 12.0, *)
     @Test func aPaletteFromADynamicSurfaceKeepsItsShadesDynamic() {
         // A surface that differs between light and dark should yield derived shades that do too.
-        let surface = Color(nsColor: NSColor(name: nil) { appearance in
-            appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
-                ? NSColor(white: 0.17, alpha: 1) : NSColor(white: 0.90, alpha: 1)
-        })
+        let surface = dynamicGraySurface(light: 0.90, dark: 0.17)
         let shade = NeumorphicPalette(surface: surface).gradientEnd
-        let light = resolvedRedComponent(of: shade, in: NSAppearance(named: .aqua)!)
-        let dark = resolvedRedComponent(of: shade, in: NSAppearance(named: .darkAqua)!)
+        let light = resolvedRedComponent(of: shade, in: testAppearances[0])
+        let dark = resolvedRedComponent(of: shade, in: testAppearances[1])
         #expect(abs(light - dark) > 0.1)
     }
 
@@ -84,7 +83,7 @@ struct NeumorphicSwiftUITests {
         // for a light and a dark surface, in both appearances.
         for surface in [Color(white: 0.90), Color(white: 0.15)] {
             let palette = NeumorphicPalette(surface: surface)
-            for appearance in [NSAppearance(named: .aqua)!, NSAppearance(named: .darkAqua)!] {
+            for appearance in testAppearances {
                 #expect(resolvedContrast(palette.contrastEdge, palette.background, in: appearance) >= 3.0)
             }
         }
@@ -96,7 +95,7 @@ struct NeumorphicSwiftUITests {
         let surfaces: [Color] = [Color(white: 0.90), Color(white: 0.15), Color(red: 0, green: 0.45, blue: 1.0)]
         for surface in surfaces {
             let palette = NeumorphicPalette(surface: surface)
-            for appearance in [NSAppearance(named: .aqua)!, NSAppearance(named: .darkAqua)!] {
+            for appearance in testAppearances {
                 #expect(resolvedContrast(palette.baseStroke, palette.background, in: appearance) >= 3.0)
             }
         }
@@ -109,7 +108,7 @@ struct NeumorphicSwiftUITests {
         let surfaces: [Color] = [Color(white: 1.0), Color(white: 0.0), Color(red: 0, green: 0.45, blue: 1.0)]
         for surface in surfaces {
             let palette = NeumorphicPalette(surface: surface)
-            for appearance in [NSAppearance(named: .aqua)!, NSAppearance(named: .darkAqua)!] {
+            for appearance in testAppearances {
                 let base = resolvedBrightness(of: palette.background, in: appearance)
                 #expect(resolvedBrightness(of: palette.upperShadow, in: appearance) - base >= 0.06)
                 #expect(base - resolvedBrightness(of: palette.lowerShadow, in: appearance) >= 0.06)
@@ -354,53 +353,88 @@ private func render(_ view: some View, side: CGFloat = 180) -> RenderedImage? {
     return RenderedImage(pixels: pixels, width: width, height: height, bytesPerRow: bytesPerRow)
 }
 
-#if canImport(AppKit)
-/// The red component (0-1) of a color resolved for a specific light or dark appearance.
+#if canImport(AppKit) || canImport(UIKit)
+// One light and one dark appearance, in that order, that the color tests resolve dynamic colors
+// against. On iOS these are trait collections; on macOS they are the aqua appearances.
+#if canImport(UIKit)
+private typealias TestAppearance = UITraitCollection
+private let testAppearances: [UITraitCollection] = [
+    UITraitCollection(userInterfaceStyle: .light),
+    UITraitCollection(userInterfaceStyle: .dark),
+]
+#elseif canImport(AppKit)
+private typealias TestAppearance = NSAppearance
+private let testAppearances: [NSAppearance] = [
+    NSAppearance(named: .aqua)!,
+    NSAppearance(named: .darkAqua)!,
+]
+#endif
+
+/// A gray surface that resolves to `light` in a light appearance and `dark` in a dark one, so a
+/// test can check that shades derived from a dynamic surface stay dynamic.
 @MainActor
-private func resolvedRedComponent(of color: Color, in appearance: NSAppearance) -> Double {
-    var value = 0.0
+private func dynamicGraySurface(light: Double, dark: Double) -> Color {
+    #if canImport(UIKit)
+    return Color(uiColor: UIColor { traits in
+        UIColor(white: traits.userInterfaceStyle == .dark ? dark : light, alpha: 1)
+    })
+    #else
+    return Color(nsColor: NSColor(name: nil) { appearance in
+        appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+            ? NSColor(white: dark, alpha: 1) : NSColor(white: light, alpha: 1)
+    })
+    #endif
+}
+
+/// The sRGB components (0-1) of `color` resolved for a specific light or dark appearance. The
+/// four measurements below all read from this one platform bridge.
+@MainActor
+private func resolvedRGBA(of color: Color, in appearance: TestAppearance)
+    -> (r: Double, g: Double, b: Double, a: Double) {
+    #if canImport(UIKit)
+    let resolved = UIColor(color).resolvedColor(with: appearance)
+    var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+    resolved.getRed(&r, green: &g, blue: &b, alpha: &a)
+    return (Double(r), Double(g), Double(b), Double(a))
+    #else
+    var rgba = (r: 0.0, g: 0.0, b: 0.0, a: 0.0)
     appearance.performAsCurrentDrawingAppearance {
         if let rgb = NSColor(color).usingColorSpace(.deviceRGB) {
-            value = Double(rgb.redComponent)
+            rgba = (Double(rgb.redComponent), Double(rgb.greenComponent),
+                    Double(rgb.blueComponent), Double(rgb.alphaComponent))
         }
     }
-    return value
+    return rgba
+    #endif
+}
+
+/// The red component (0-1) of a color resolved for a specific appearance.
+@MainActor
+private func resolvedRedComponent(of color: Color, in appearance: TestAppearance) -> Double {
+    resolvedRGBA(of: color, in: appearance).r
 }
 
 /// The WCAG relative luminance of a color resolved for a specific appearance.
 @MainActor
-private func resolvedLuminance(of color: Color, in appearance: NSAppearance) -> Double {
-    var value = 0.0
-    appearance.performAsCurrentDrawingAppearance {
-        if let rgb = NSColor(color).usingColorSpace(.deviceRGB) {
-            func lin(_ c: Double) -> Double { c <= 0.03928 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4) }
-            value = 0.2126 * lin(Double(rgb.redComponent))
-                + 0.7152 * lin(Double(rgb.greenComponent))
-                + 0.0722 * lin(Double(rgb.blueComponent))
-        }
-    }
-    return value
+private func resolvedLuminance(of color: Color, in appearance: TestAppearance) -> Double {
+    let c = resolvedRGBA(of: color, in: appearance)
+    func lin(_ v: Double) -> Double { v <= 0.03928 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4) }
+    return 0.2126 * lin(c.r) + 0.7152 * lin(c.g) + 0.0722 * lin(c.b)
 }
 
 /// The WCAG contrast ratio between two colors, each resolved for `appearance`.
 @MainActor
-private func resolvedContrast(_ a: Color, _ b: Color, in appearance: NSAppearance) -> Double {
+private func resolvedContrast(_ a: Color, _ b: Color, in appearance: TestAppearance) -> Double {
     let la = resolvedLuminance(of: a, in: appearance)
     let lb = resolvedLuminance(of: b, in: appearance)
     return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
 }
 
-/// The HSB brightness (0-1) of a color resolved for a specific appearance.
+/// The HSB brightness (0-1) of a color resolved for a specific appearance, which is the largest
+/// of its three sRGB components.
 @MainActor
-private func resolvedBrightness(of color: Color, in appearance: NSAppearance) -> Double {
-    var value = 0.0
-    appearance.performAsCurrentDrawingAppearance {
-        if let rgb = NSColor(color).usingColorSpace(.deviceRGB) {
-            var brightness: CGFloat = 0, h: CGFloat = 0, s: CGFloat = 0, a: CGFloat = 0
-            rgb.getHue(&h, saturation: &s, brightness: &brightness, alpha: &a)
-            value = Double(brightness)
-        }
-    }
-    return value
+private func resolvedBrightness(of color: Color, in appearance: TestAppearance) -> Double {
+    let c = resolvedRGBA(of: color, in: appearance)
+    return max(c.r, c.g, c.b)
 }
 #endif

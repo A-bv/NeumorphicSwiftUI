@@ -91,7 +91,8 @@ A pressed button, or a toggle that is on, swaps its light and dark shadows, so i
 ## Tests
 
 ```sh
-swift test
+swift test   # on the Mac
+xcodebuild test -scheme NeumorphicSwiftUI -destination 'platform=iOS Simulator,name=iPhone 17'   # on iPhone
 ```
 
 The tests cover the colors worked out from the surface, the position of the shadows, and that the button and both shadows draw.

@@ -20,7 +20,7 @@ private struct NeumorphicShadow: ViewModifier {
         // one view would let the light shadow blur the dark one and smudge small edges, the
         // stacking fixed for the button and toggle in 3.4.1. The copies are decorative, so they
         // are hidden from hit-testing and accessibility to avoid duplicating the view there.
-        let offsets = NeumorphicMetrics.raisedShadowOffsets(depth: metrics.depth)
+        let offsets = metrics.raisedShadowOffsets(depth: metrics.depth)
         return content
             .background(shadowLayer(content, color: palette.lowerShadow, offset: offsets.dark))
             .background(shadowLayer(content, color: palette.upperShadow, offset: offsets.light))

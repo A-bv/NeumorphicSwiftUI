@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Git tags exist from 3.2.0 onward; the earlier versions are recorded here for history but
 were not tagged.
 
+## 3.8.0 - 2026-12-29
+
+### Added
+- `NeumorphicMetrics.lightShadowReach` sets how far the light shadow of a raised or carved shape
+  is cast, as a fraction of `depth`. The default, `0.5`, keeps the look of 3.7; `1` casts it as
+  far as the dark shadow. The button and toggle don't change.
+
 ## 3.7.1 - 2026-12-28
 
 ### Fixed

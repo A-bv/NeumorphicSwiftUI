@@ -123,6 +123,7 @@ struct NeumorphicSwiftUITests {
         #expect(metrics.shadowRadius == 10)
         #expect(metrics.strokeWidth == 4)
         #expect(metrics.depth == 10)
+        #expect(metrics.lightShadowReach == 0.5)
     }
 
     @Test func raisedShadowOffsetsCastOutward() {
@@ -156,10 +157,20 @@ struct NeumorphicSwiftUITests {
     }
 
     @Test func raisedModifierOffsetsCastDarkOutAndLightHalfBack() {
-        // The pair shared by neumorphicShadow() and neumorphicInnerShadow(in:).
-        let offsets = NeumorphicMetrics.raisedShadowOffsets(depth: 12)
+        // The pair shared by neumorphicShadow() and neumorphicInnerShadow(in:). The default
+        // reach 0.5 keeps the light shadow half the distance of the dark one.
+        let offsets = NeumorphicMetrics().raisedShadowOffsets(depth: 12)
         #expect(offsets.dark == 12)
         #expect(offsets.light == -6)
+    }
+
+    @Test func lightShadowReachScalesOnlyTheLightOffset() {
+        // A full reach casts the light shadow as far as the dark one; the dark side is untouched.
+        let even = NeumorphicMetrics(lightShadowReach: 1).raisedShadowOffsets(depth: 12)
+        #expect(even == (dark: 12, light: -12))
+        // A smaller reach pulls only the light shadow in.
+        let shallow = NeumorphicMetrics(lightShadowReach: 0.25).raisedShadowOffsets(depth: 12)
+        #expect(shallow == (dark: 12, light: -3))
     }
 
     @available(macOS 13.0, iOS 16.0, *)
@@ -186,6 +197,27 @@ struct NeumorphicSwiftUITests {
             .neumorphicTheme(NeumorphicPalette(surface: surface))
         let image = try #require(render(view))
         #expect(image.pixelsDifferingFromBackground() > 200)
+    }
+
+    @available(macOS 13.0, iOS 16.0, *)
+    @Test func lightShadowReachReachesTheRaisedDrawing() throws {
+        // A custom reach must change what is drawn, not only the offset pair. Render the same
+        // raised circle with the default and a full reach; the full reach pushes the light
+        // shadow further to the upper-left, so an outer upper-left point reads brighter.
+        let surface = Color(white: 0.85)
+        func raised(reach: CGFloat) -> RenderedImage? {
+            render(ZStack {
+                surface
+                Circle().fill(surface).frame(width: 120, height: 120).neumorphicShadow()
+            }
+            .neumorphicTheme(
+                NeumorphicPalette(surface: surface),
+                metrics: NeumorphicMetrics(shadowRadius: 12, depth: 24, lightShadowReach: reach)),
+                side: 200)
+        }
+        let half = try #require(raised(reach: 0.5))
+        let full = try #require(raised(reach: 1))
+        #expect(full.averageLuminance(x: 30, y: 30) > half.averageLuminance(x: 30, y: 30) + 2)
     }
 
     @available(macOS 13.0, iOS 16.0, *)

@@ -12,19 +12,29 @@ public struct NeumorphicMetrics: Sendable {
     public var strokeWidth: CGFloat
     /// How far the shadows are cast, which reads as how raised the control looks.
     public var depth: CGFloat
+    /// How far the light shadow of a raised or carved shape is cast, as a fraction of `depth`.
+    /// The dark shadow is always cast `depth` out; the light one is cast `depth * lightShadowReach`
+    /// the other way. The default `0.5` casts it half as far, the look of 3.7; `1` casts it as far
+    /// as the dark shadow. It tunes ``SwiftUICore/View/neumorphicShadow()`` and
+    /// ``SwiftUICore/View/neumorphicInnerShadow(in:depth:radius:)`` only: the button and toggle
+    /// don't use it, as their two shadows are already even.
+    public var lightShadowReach: CGFloat
 
     /// Builds metrics, each parameter defaulting to the built-in look so you set only what you
-    /// want to change. A larger `depth` reads as more raised, a larger `shadowRadius` as softer.
+    /// want to change. A larger `depth` reads as more raised, a larger `shadowRadius` as softer,
+    /// a larger `lightShadowReach` casts the light shadow further.
     public init(
         cornerRadius: CGFloat = 10,
         shadowRadius: CGFloat = 10,
         strokeWidth: CGFloat = 4,
-        depth: CGFloat = 10
+        depth: CGFloat = 10,
+        lightShadowReach: CGFloat = 0.5
     ) {
         self.cornerRadius = cornerRadius
         self.shadowRadius = shadowRadius
         self.strokeWidth = strokeWidth
         self.depth = depth
+        self.lightShadowReach = lightShadowReach
     }
 
     /// Offsets for the two background shadows, defined once from `depth` so the raised and
@@ -37,9 +47,10 @@ public struct NeumorphicMetrics: Sendable {
     /// The offset pair for the raised and recessed shadow modifiers, defined once from a
     /// depth so ``SwiftUICore/View/neumorphicShadow()`` and
     /// ``SwiftUICore/View/neumorphicInnerShadow(in:depth:radius:)`` stay in step: the dark
-    /// shadow is cast `depth` out, the light one half that back.
-    static func raisedShadowOffsets(depth: CGFloat) -> (dark: CGFloat, light: CGFloat) {
-        (dark: depth, light: -depth / 2)
+    /// shadow is cast `depth` out, the light one `depth * lightShadowReach` back (half by
+    /// default).
+    func raisedShadowOffsets(depth: CGFloat) -> (dark: CGFloat, light: CGFloat) {
+        (dark: depth, light: -depth * lightShadowReach)
     }
 }
 

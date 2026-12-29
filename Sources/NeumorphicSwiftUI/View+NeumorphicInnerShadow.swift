@@ -42,7 +42,7 @@ private struct NeumorphicInnerShadow<S: Shape>: ViewModifier {
         // surface when the palette is built from one, but its memberwise default is `.clear`,
         // which would draw nothing; fall back to the opaque `gradientEnd` in that case.
         let fill = palette.background == .clear ? palette.gradientEnd : palette.background
-        let offsets = NeumorphicMetrics.raisedShadowOffsets(depth: depth)
+        let offsets = metrics.raisedShadowOffsets(depth: depth)
         return content.background(
             shape.fill(
                 fill

@@ -49,6 +49,7 @@ ContentView()
         NeumorphicPalette(surface: .myGray),
         metrics: NeumorphicMetrics(cornerRadius: 20, shadowRadius: 16, depth: 16))
 ```
+On raised and carved shapes, the light shadow is cast half as far as the dark one. To cast it just as far, add `lightShadowReach: 1` to the metrics.
 
 The outline of a pressed button, or of a toggle that is on, uses your app's accent color. To choose another one:
 ```swift

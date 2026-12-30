@@ -42,6 +42,18 @@ Button("Send") {}.buttonStyle(NeumorphicButtonStyle())
 Toggle("Dark", isOn: $isOn).toggleStyle(NeumorphicToggleStyle())
 Circle().fill(Color.myGray).neumorphicShadow()
 ```
+To make a shape look carved in (iOS 16 / macOS 13 and later):
+
+```swift
+Color.clear.frame(width: 120, height: 120).neumorphicInnerShadow(in: Circle())
+Text("-12 dB").padding(28).neumorphicInnerShadow(in: RoundedRectangle(cornerRadius: 16))
+```
+If your app also supports iOS 15 or macOS 12, put it inside `if #available(iOS 16, macOS 13, *)`.
+
+See the button, the toggle and the raised shadow in [`Examples/DemoApp`](Examples/DemoApp).
+
+## Customization
+
 To change the corners, the softness of the shadow or the depth:
 ```swift
 ContentView()
@@ -56,16 +68,6 @@ The outline of a pressed button, or of a toggle that is on, uses your app's acce
 ContentView()
     .neumorphicTheme(NeumorphicPalette(surface: .myGray, accent: .orange))
 ```
-
-To make a shape look carved in (iOS 16 / macOS 13 and later):
-
-```swift
-Color.clear.frame(width: 120, height: 120).neumorphicInnerShadow(in: Circle())
-Text("-12 dB").padding(28).neumorphicInnerShadow(in: RoundedRectangle(cornerRadius: 16))
-```
-If your app also supports iOS 15 or macOS 12, put it inside `if #available(iOS 16, macOS 13, *)`.
-
-See the button, the toggle and the raised shadow in [`Examples/DemoApp`](Examples/DemoApp).
 
 ## Accessibility
 
